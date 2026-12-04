@@ -185,7 +185,7 @@
         if (want && m.version && m.version !== want) return { state: 'warn', text: parts.join(' · ') + ' · ' + t('the current manifest is {0}: Microsoft takes it over from the manifest address by itself, within a day.', want) };
         return { state: 'good', text: parts.join(' · ') };
       } },
-      { name: 'Version', run: async () => (f.update ? { state: 'warn', text: t('{0} runs here; {1} is out: sudo ./scripts/update.sh {1}', S.info.version, f.update.version) }
+      { name: 'Version', run: async () => (f.update ? { state: 'warn', text: t('{0} runs here; {1} is out: sudo ./scripts/update.sh', S.info.version, f.update.version) }
         : { state: 'good', text: S.info.version }) }
     ];
     const rows = checks.map((c) => {

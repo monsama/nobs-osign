@@ -332,7 +332,7 @@ there, and no change with the From address. Try it on one phone first.
   a new one: the passwords are sealed again with that server's key.
 - **Updates**: the status bar says when a newer version is out (twice a day the server asks GitHub
   for the latest release; `OSIGN_UPDATE_CHECK=0` in `.env` switches that off). Then
-  `sudo ./scripts/update.sh <version>`.
+  `sudo ./scripts/update.sh`.
 
 ## Settings of the server
 

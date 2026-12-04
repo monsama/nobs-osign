@@ -1,9 +1,14 @@
 # Changelog
 
 What changed, in plain words, for whoever runs NOBS OSign. Update with
-`sudo ./scripts/update.sh <version>`. When a version says **add-in changed**, make the add-in files
+`sudo ./scripts/update.sh` (the latest release; with a version, that one). When a version says **add-in changed**, make the add-in files
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
+
+## 0.9.111
+- **Updating without a version**, as with NOBS Inventory and the Intune App Catalog:
+  `sudo ./scripts/update.sh` takes the latest release (it always could); the editor, the release
+  notes and the guides now say it that way. With a version it takes that one, to go back, say.
 
 ## 0.9.110
 - **The signature list, calmer:** under each name one quiet line in words instead of a row of
