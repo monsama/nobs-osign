@@ -5,6 +5,10 @@ What changed, in plain words, for whoever runs NOBS OSign. Update with
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
 
+## 0.9.113
+- **Updates:** Microsoft sign-in library (msal-browser 5.30.0) and the AD library (ldapts).
+  **Add-in changed**: make the add-in files again.
+
 ## 0.9.112
 - **Not assigned signatures, no longer folded away:** they stand below the others, after a thin
   line, in a lighter grey (the tooltip says *Not assigned*); a default for new mail or replies that
