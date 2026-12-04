@@ -5,6 +5,13 @@ What changed, in plain words, for whoever runs NOBS OSign. Update with
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
 
+## 0.9.110
+- **The signature list, calmer:** under each name one quiet line in words instead of a row of
+  labels: its role (New, Reply), who gets it (the groups by name, or Everyone), a campaign with its
+  days (1.12. - 31.12.), and whether it is changed or not published (also as a dot beside the name).
+  In the group *Not assigned* the names stand alone; a default for new mail or replies that nobody
+  gets is still said, in orange.
+
 ## 0.9.109
 - **Fixed: an empty line left where a field's line went** (since 0.9.108): when the line break
   after an empty field stood inside the next element (`Tel @@phone<font><br>Mobile …</font>`, as

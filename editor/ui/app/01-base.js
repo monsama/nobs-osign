@@ -264,6 +264,41 @@
     return s.validFrom && s.validUntil ? t('{0} to {1}', day(s.validFrom), day(s.validUntil)) : s.validFrom ? t('from {0}', day(s.validFrom)) : t('until {0}', day(s.validUntil));
   }
 
+  // A campaign's days, short: 1.12. - 31.12. (the year in the tooltip).
+  function shortDays(s) {
+    const d = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? Number(m[3]) + '.' + Number(m[2]) + '.' : ''; };
+    return s.validFrom && s.validUntil ? d(s.validFrom) + ' - ' + d(s.validUntil) : s.validFrom ? t('from {0}', d(s.validFrom)) : t('until {0}', d(s.validUntil));
+  }
+  // A signature's state as a dot beside its name: changed since it was published, or never published.
+  function stateDot(s) {
+    const st = sigState(s);
+    if (st !== 'changed' && st !== 'new') return null;
+    const why = st === 'changed' ? t('Changed since it was published: Outlook still has the published one.') : t('Not published yet: Outlook does not have it.');
+    return el('span', { class: 'sig-dot', title: why, 'aria-label': why });
+  }
+  // The line under a signature's name, in words: its role (new mail, replies), language, who gets
+  // it, its campaign days, and its state. One line; all of it in the tooltip.
+  function sigMeta(s, inGroup) {
+    const parts = [];
+    if (s.defaultNew) parts.push(el('span', { class: 'm-role' }, t('New')));
+    if (s.defaultReply) parts.push(el('span', { class: 'm-role' }, t('Reply')));
+    if (s.language) parts.push(el('span', { title: t('Language variant') }, s.language.toUpperCase()));
+    const nobody = core.forNobody(s);
+    // A default for new mail or replies that nobody gets: worth seeing at once.
+    // In the group of those nobody gets, the group says it; a default nobody gets is said all the same.
+    if (nobody) { if (!inGroup || s.defaultNew || s.defaultReply) parts.push(el('span', { class: 'm-warn', title: t('Not assigned: nobody gets it. Give it groups, departments or domains, or the entire organization (Who gets it).') }, t('Not assigned'))); }
+    else { const who = audienceText(s); parts.push(el('span', null, who === t('entire organization') ? t('Everyone') : who)); }
+    if (core.isCampaign(s)) parts.push(el('span', { class: core.inPeriod(s) ? 'm-ok' : '', title: campaignText(s) }, core.inPeriod(s) ? t('Campaign') + ' ' + shortDays(s) : t('Campaign, not now')));
+    const st = sigState(s);
+    if (st === 'changed') parts.push(el('span', { class: 'm-warn' }, t('Changed')));
+    else if (st === 'new') parts.push(el('span', { class: 'm-warn' }, t('Not published')));
+    if (!parts.length) return null;
+    const line = el('span', { class: 'sig-meta' });
+    parts.forEach((p, i) => { if (i) line.append(el('span', { class: 'm-sep', 'aria-hidden': 'true' }, ' · ')); line.append(p); });
+    line.title = line.textContent;
+    return line;
+  }
+
   // The list of signatures in the sidebar: the assigned ones, then the group of those nobody gets.
   function renderList() {
     // Users (the values read from AD, to check before they go out): only where values come from AD.
@@ -277,16 +312,8 @@
     const open = unassignedOpen(assigned.length);
     const item = (s, inGroup) => {
       const a = el('a', { href: '#', class: (S.view === 'sig' && !S.blockEdit && s.id === S.sigId ? 'active' : '') + (picked.has(s.id) ? ' picked' : ''), 'aria-current': S.view === 'sig' && s.id === S.sigId ? 'page' : null, 'aria-selected': picked.size ? String(picked.has(s.id)) : null, onclick: (e) => { e.preventDefault(); sigClick(s, e); } },
-        s.name || t('(no name)'),
-        el('div', { class: 'badges' },
-          s.defaultNew ? el('span', { class: 'badge on' }, t('New')) : null,
-          s.defaultReply ? el('span', { class: 'badge on' }, t('Reply')) : null,
-          s.language ? el('span', { class: 'badge on', title: t('Language variant') }, s.language.toUpperCase()) : null,
-          sigState(s) === 'changed' ? el('span', { class: 'badge warn', title: t('Changed since it was published: Outlook still has the published one.') }, t('Changed')) :
-          sigState(s) === 'new' ? el('span', { class: 'badge warn', title: t('Not published yet: Outlook does not have it.') }, t('Not published')) : null,
-          core.forNobody(s) ? (inGroup ? null : el('span', { class: 'badge warn', title: t('Not assigned: nobody gets it. Give it groups, departments or domains, or the entire organization (Who gets it).') }, t('Not assigned'))) :
-          audienceText(s) !== t('entire organization') ? el('span', { class: 'badge', title: audienceText(s) }, t('Limited')) : null,
-          core.isCampaign(s) ? el('span', { class: 'badge' + (core.inPeriod(s) ? ' ok' : ''), title: campaignText(s) }, core.inPeriod(s) ? t('Campaign') : t('Campaign, not now')) : null));
+        el('span', { class: 'sig-name' }, el('span', { class: 'sig-title' }, s.name || t('(no name)')), stateDot(s)),
+        sigMeta(s, inGroup));
       a.addEventListener('contextmenu', (e) => { e.preventDefault(); sigMenu(s, e.clientX, e.clientY); });
       a.addEventListener('keydown', (e) => {
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = a.getBoundingClientRect(); sigMenu(s, r.left + 24, r.bottom); }
