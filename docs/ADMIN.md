@@ -110,8 +110,10 @@ nobody opens a backup, not even with the server.
 ## Updates
 
 ```bash
-sudo ./scripts/update.sh X.Y.Z
+sudo ./scripts/update.sh
 ```
+
+It takes the latest release; `sudo ./scripts/update.sh X.Y.Z` takes that one (to go back, say).
 
 It checks the release's signature (attestation) before it installs. The editor says when a newer
 version is out (status bar). When the add-in changed (the release notes say so): *Settings →

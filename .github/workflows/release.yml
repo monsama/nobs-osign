@@ -71,7 +71,7 @@ jobs:
           else
             note="**Outlook add-in:** changed since $prev: make the add-in files again (status bar or Settings → Outlook add-in). A new manifest.xml in the admin center only if the notes below say so."
           fi
-          { echo "note<<EOF"; echo "$note"; echo; echo "Update: \`sudo ./scripts/update.sh $v\`"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+          { echo "note<<EOF"; echo "$note"; echo; echo "Update: \`sudo ./scripts/update.sh\`"; echo "EOF"; } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22

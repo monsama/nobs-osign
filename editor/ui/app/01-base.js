@@ -438,7 +438,7 @@
         : t('Makes the add-in\'s files for this version; then copy them to the web server.');
     }
     $('stUpdate').hidden = !up;
-    if (up) { $('stUpdate').textContent = t('Version {0} is out', up.version); $('stUpdate').href = up.url || '#'; $('stUpdate').title = t('Update with sudo ./scripts/update.sh {0}', up.version); }
+    if (up) { $('stUpdate').textContent = t('Version {0} is out', up.version); $('stUpdate').href = up.url || '#'; $('stUpdate').title = t('Update with sudo ./scripts/update.sh'); }
     const ap = S.approval && S.approval.pending;
     $('stApproval').hidden = !ap;
     if (ap) $('stApproval').textContent = ap.mine ? t('Waiting for approval') : t('{0} asks for approval', ap.by);
