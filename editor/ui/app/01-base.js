@@ -274,7 +274,7 @@
     const st = sigState(s);
     if (st !== 'changed' && st !== 'new') return null;
     const why = st === 'changed' ? t('Changed since it was published: Outlook still has the published one.') : t('Not published yet: Outlook does not have it.');
-    return el('span', { class: 'sig-dot', title: why, 'aria-label': why });
+    return el('span', { class: 'sig-dot', title: why, role: 'img', 'aria-label': why });
   }
   // The line under a signature's name, in words: its role (new mail, replies), language, who gets
   // it, its campaign days, and its state. One line; all of it in the tooltip.
@@ -299,7 +299,7 @@
     return line;
   }
 
-  // The list of signatures in the sidebar: the assigned ones, then the group of those nobody gets.
+  // The list of signatures in the sidebar: the assigned ones, then, lighter, those nobody gets.
   function renderList() {
     // Users (the values read from AD, to check before they go out): only where values come from AD.
     const nu = document.querySelector('.nav-list a[data-view=users]');
@@ -332,11 +332,12 @@
     const fq = ($('sigFilter').value || '').trim().toLowerCase();
     const fit = (s) => !fq || String(s.name || '').toLowerCase().includes(fq);
     $('sigFilterRow').hidden = S.config.signatures.length < 8 && !fq;
-    assigned.filter(fit).forEach((s) => ul.append(item(s, false)));
+    const shown = assigned.filter(fit);
+    shown.forEach((s) => ul.append(item(s, false)));
     // The ones nobody gets below the others, after a thin line and in a lighter grey: there, not in
     // the way. Alone (none assigned yet) they are the list as it is.
     if (!assigned.length) unassigned.filter(fit).forEach((s) => ul.append(item(s, false)));
-    else unassigned.filter(fit).forEach((s, i) => { const li = item(s, true); li.classList.add('nobody'); if (!i) li.classList.add('nobody-first'); ul.append(li); });
+    else unassigned.filter(fit).forEach((s, i) => { const li = item(s, true); li.classList.add('nobody'); if (!i && shown.length) li.classList.add('nobody-first'); ul.append(li); });
     if (fq && !ul.querySelector('li a')) ul.append(el('li', { class: 'none' }, t('No signature named like that.')));
     // A building block in the editor: Building blocks is where one is.
     document.querySelectorAll('.nav-list a').forEach((a) => a.classList.toggle('active', a.dataset.view === (S.blockEdit ? 'blocks' : S.view)));

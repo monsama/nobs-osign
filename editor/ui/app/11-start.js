@@ -150,7 +150,7 @@
     function minimize() {
       const g = opened.slice();
       g.forEach((d) => { d.dataset.min = '1'; });
-      g.slice().reverse().forEach((d) => d.close());
+      g.slice().reverse().forEach((d) => HTMLDialogElement.prototype.close.call(d));
       groups.push(g); renderTray();
     }
     function restore(g) {
@@ -165,10 +165,27 @@
       renderTray();
     }
     function place(d) {
+      // On a phone a window fills the screen: a size given by hand on a wider one does not hold.
+      if (narrow()) { d.style.width = ''; d.style.height = ''; unpin(d); }
       const p = pos[d.id];
       d.style.translate = p && !narrow() && !d.classList.contains('maxed') ? p.x + 'px ' + p.y + 'px' : '';
     }
+    // Sized at its corner: a centred window would grow to both sides (the corner half as fast as the
+    // pointer). Pinned where it stands first, it grows to the right and down only; centred again
+    // when it is next opened.
+    function pin(d) {
+      if (d.dataset.pinned) return;
+      const r = d.getBoundingClientRect();
+      Object.assign(d.style, { margin: '0', inset: 'auto', left: r.left + 'px', top: r.top + 'px', translate: '' });
+      d.dataset.pinned = '1';
+    }
+    function unpin(d) {
+      if (!d.dataset.pinned) return;
+      Object.assign(d.style, { margin: '', inset: '', left: '', top: '' });
+      delete d.dataset.pinned;
+    }
     function maximize(d, on) {
+      unpin(d);
       d.classList.toggle('maxed', on);
       // Sized by hand before: the whole screen now, that size again after.
       if (on) { d.dataset.w = d.style.width; d.dataset.h = d.style.height; d.style.width = ''; d.style.height = ''; } else if (d.dataset.w !== undefined) { d.style.width = d.dataset.w; d.style.height = d.dataset.h; }
@@ -177,8 +194,10 @@
       b.title = on ? t('Restore') : t('Maximise'); b.setAttribute('aria-label', b.title);
       place(d);
     }
-    // A question (yes or no) and the search just close: the others are windows.
-    const SMALL_DIALOGS = ['dlgAsk', 'dlgFind'];
+    // A question (yes or no) and the search just close, and so do the pickers (an image, a field, a
+    // template, what changed): what they put in goes where the editor is when they are used, so
+    // they are not left for later. The others are windows.
+    const SMALL_DIALOGS = ['dlgAsk', 'dlgFind', 'dlgImage', 'dlgPlaceholder', 'dlgTpl', 'dlgChanges', 'dlgCompare', 'dlgReplace'];
     document.querySelectorAll('dialog').forEach((d) => {
       const bar = d.querySelector('.dlg > h2:first-child, .wiz-head');
       if (!bar) return;
@@ -204,6 +223,18 @@
         big ? btn('wc-min', WIN_ICON.min, t('Minimise'), minimize) : null,
         big ? btn('wc-max', WIN_ICON.max, t('Maximise'), () => maximize(d, !d.classList.contains('maxed'))) : null,
         btn('wc-close', WIN_ICON.close, t('Close'), () => d.close())));
+      // Closed by its code while minimised (a picker done after an upload, say): its chip goes too,
+      // nothing is left to bring back.
+      d.close = function () {
+        if (d.dataset.min) { delete d.dataset.min; groups.forEach((g) => { const j = g.indexOf(d); if (j >= 0) g.splice(j, 1); }); renderTray(); return; }
+        return HTMLDialogElement.prototype.close.apply(d, arguments);
+      };
+      // The corner that sizes it (the bottom right 18px): pinned before it is pulled.
+      if (big) d.addEventListener('pointerdown', (e) => {
+        if (d.classList.contains('maxed') || narrow() || e.target !== d) return;
+        const r = d.getBoundingClientRect();
+        if (e.clientX > r.right - 18 && e.clientY > r.bottom - 18) { pos[d.id] = { x: 0, y: 0 }; pin(d); }
+      });
       bar.classList.add('movable');
       bar.addEventListener('dblclick', (e) => { if (big && !narrow() && !e.target.closest('button, input, select, a')) maximize(d, !d.classList.contains('maxed')); });
       bar.addEventListener('pointerdown', (e) => {
@@ -230,7 +261,7 @@
       new MutationObserver(() => {
         const i = opened.indexOf(d);
         if (i >= 0) opened.splice(i, 1);
-        if (!d.open) return;
+        if (!d.open) { if (!d.dataset.min) unpin(d); return; }
         opened.push(d);
         if (d.dataset.min) { delete d.dataset.min; groups.forEach((g) => { const j = g.indexOf(d); if (j >= 0) g.splice(j, 1); }); renderTray(); }
         place(d);

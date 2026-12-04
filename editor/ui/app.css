@@ -126,7 +126,6 @@ kbd { font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border: 1px
 .sig-list li a, .nav-list a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--text); text-decoration: none; }
 .sig-list li a:hover, .nav-list a:hover { background: var(--panel-2); }
 .sig-list li a.active, .nav-list a.active { background: var(--accent-soft); color: var(--text); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
-.sig-list .badges { display: flex; gap: 4px; margin-top: 2px; }
 .badge { font-size: 10.5px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
 .badge.on { color: var(--text); border-color: var(--muted); }
 .nav-list small { display: block; font-size: 11.5px; }
@@ -740,7 +739,7 @@ table.fields th { white-space: nowrap; }
 button.danger-btn { background: #c62828; border-color: #c62828; color: #fff; }
 /* Several signatures picked. */
 .sig-list li a.picked { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
-.sig-list li a.picked::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+.sig-list li a.picked .sig-name::before { content: "✓"; color: var(--accent); font-weight: 700; flex: none; }
 .sig-picked { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 6px 8px; border: 1px solid var(--accent); border-radius: var(--r-m); background: var(--accent-soft); font-size: 12.5px; font-weight: 600; flex-wrap: wrap; }
 .sig-picked #sigPickedN { flex: 1 0 100%; }
 .sig-picked .spacer { display: none; }
@@ -1031,7 +1030,6 @@ dialog:has(#cmpBefore) { width: min(1100px, 96vw); }
 .badge.warn { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn); }
 .badge.danger { background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger); }
 /* On the selected signature the same colours, a little stronger so they keep standing out. */
-.sig-list a.active .badge { filter: saturate(1.15); }
 
 /* The two states at the top: the draft (green: saved) and what Outlook has (amber: changes not out). */
 .status.clean { background: var(--ok-soft); border-color: var(--ok-line); }
@@ -1054,7 +1052,6 @@ table.users td.none { font-style: italic; color: var(--warn); }
 .cmp-rules td.was { text-decoration: line-through; color: var(--danger); }
 .cmp-rules td.now { color: var(--ok); }
 .badge { white-space: nowrap; }
-.sig-list .badges { flex-wrap: wrap; row-gap: 3px; }
 .statusbar .sb-action:disabled { opacity: 1; }
 
 /* Labels, chips and pills: square-cornered like the buttons' smaller sister (one radius for all). */
@@ -1062,8 +1059,6 @@ table.users td.none { font-style: italic; color: var(--warn); }
 .sig-props .pill:first-of-type { border-radius: var(--r-s) 0 0 var(--r-s); }
 .sig-props .pill:last-of-type { border-radius: 0 var(--r-s) var(--r-s) 0; }
 @media (max-width: 700px) { .sig-props .pill, .sig-props .pill:first-of-type, .sig-props .pill:last-of-type { border-radius: var(--r-s); } }
-.sig-list .badges { align-items: flex-start; }
-.sig-list .badge { line-height: 16px; }
 
 /* The coffee: a square button, the cup in its middle (its handle makes it look off by itself). */
 a#coffeeBtn.btnlike.icon { width: var(--h); padding: 0; justify-content: center; }
@@ -1102,7 +1097,6 @@ a#coffeeBtn.btnlike.icon:hover, .side-btns .icon-btn:hover { background: var(--p
 .preview-head .icon-btn:hover, .preview-head label.tgl:hover { background: var(--panel-2); color: var(--text); }
 .preview-head label.tgl:has(input:checked) { background: var(--info-soft); border-color: var(--info-line); color: var(--accent); }
 
-/* Not assigned: a group of its own in the list, folded away. */
 
 /* The pages use their whole width: text, notes, cards and empty states end at the same edge as the
    tables (the dialogs keep their own widths). */
@@ -1187,7 +1181,6 @@ dialog.fit { width: min(1080px, 96vw); }
 /* Less moving about: a signature's line of labels is there also before it has one (the first
    «Changed» while typing does not push the list down); the draft's state, whose text changes most,
    last in its group, so nothing after it shifts. */
-.sig-list .badges { min-height: 18px; }
 .top .status-wrap { margin-left: 4px; }
 /* The checks before publishing (10-publish.js): one line each, the names a click away. */
 #pubChecks .chk > summary, #pubChecks .chk-all > summary { cursor: pointer; list-style: none; }
@@ -1436,7 +1429,7 @@ button.linklike:focus-visible { outline: 2px solid var(--accent); outline-offset
 /* A note in the preview with nothing to do: one quiet line. */
 #pvNote .pv-quiet { color: var(--muted); font-size: 12px; }
 /* The signature list: the name, and under it one quiet line in words (role, who gets it,
-   campaign, state) instead of a row of labels; every entry the same height. */
+   campaign, state) instead of a row of labels. */
 .sig-list li a { padding: 6px 10px; }
 .sig-list .sig-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; }
 .sig-list li a.active .sig-name { font-weight: 600; }
@@ -1452,8 +1445,11 @@ button.linklike:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sig-list li.nobody a:not(.active):not(.picked) { color: var(--muted); }
 .sig-list li.nobody a:not(.active):not(.picked):hover { color: var(--text); }
 /* Every window can be sized at its bottom right corner (not maximised, not on a phone). */
-dialog.win:not(.maxed) { resize: both; min-width: 360px; min-height: 220px; max-width: 100vw; max-height: 100vh; }
-@media (max-width: 760px) { dialog.win { resize: none; } }
+dialog.win:not(.maxed) { resize: both; min-width: min(360px, 100vw); min-height: 220px; max-width: calc(100vw - 2em); max-height: calc(100vh - 2em); }
+@media (max-width: 760px) { dialog.win:not(.maxed) { resize: none; min-width: 0; min-height: 0; max-width: 100vw; max-height: 100dvh; } }
 /* All signatures: maximised, the cards as many as fit. */
 dialog.maxed .all-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 .all-list { align-items: start; }
+/* A preview longer than its card: it fades out at the bottom (a click opens the signature). */
+.all-list .tpl-card { position: relative; }
+.all-list .tpl-card.clipped::after { content: ""; position: absolute; left: 0; right: 0; height: 48px; top: var(--clip-top, 0px); background: linear-gradient(rgba(255, 255, 255, 0), #fff); pointer-events: none; }
