@@ -37,7 +37,7 @@ proxy's sites (with its default certificate; your own with NOBS Inventory's
 | Task | Command |
 |---|---|
 | Update to the latest release | `sudo ./scripts/update.sh` (backs up first; switches back if the new one is not healthy) |
-| Update to a release | `sudo ./scripts/update.sh 0.7.2` |
+| Update to a release (to go back, say) | `sudo ./scripts/update.sh X.Y.Z` |
 | Back up | `sudo ./scripts/backup.sh` → `backup/nobs-osign-<time>.tar.gz` (the draft, its history, the settings and secrets; with `BACKUP_PASSPHRASE_FILE` in `.env` encrypted) |
 | Restore | `sudo ./scripts/restore.sh backup/<file>` (`RESTORE_SECRETS=yes` restores `.env` and the secrets too) |
 | Logs | `docker logs -f nobs-osign` |

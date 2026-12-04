@@ -26,8 +26,6 @@ const errors = [], notFound = [];
 async function signedIn(opts) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: 1400, height: 900 } }, opts || {}));
   await ctx.addCookies([{ name: 'osign_session', value: cookie, url: base }]);
-  // The group of signatures nobody gets open, as the tests find them by their place in the list
-  // (its own test folds it).
   return ctx;
 }
 
@@ -2161,12 +2159,13 @@ test('a banner in the line of a field that can be empty: said in the preview and
   await page.click('#btnDel'); await page.click('#askOk');
 });
 
-test('every window can be minimised and maximised (a question and the search only closed); all signatures fit their cards', { skip }, async () => {
+test('every window can be minimised and maximised (a question, the search and the pickers only closed); all signatures fit their cards', { skip }, async () => {
   await page.goto(url);
   await page.waitForSelector('html[data-ready="1"]');
   const ctl = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('dialog')].map((d) => [d.id, [...d.querySelectorAll('.wctl > button')].map((b) => b.className).join(' ')])));
-  for (const id of ['dlgAll', 'dlgPublish', 'dlgChanges', 'dlgCompare']) assert.equal(ctl[id], 'wc-min wc-max wc-close', id);
-  assert.doesNotMatch(ctl.dlgAsk, /wc-min|wc-max/);
+  for (const id of ['dlgAll', 'dlgPublish', 'dlgHistory', 'dlgSettings']) assert.equal(ctl[id], 'wc-min wc-max wc-close', id);
+  // A question, and the pickers (what they put in goes where the editor is now): not left for later.
+  for (const id of ['dlgAsk', 'dlgImage', 'dlgPlaceholder', 'dlgTpl', 'dlgChanges']) assert.doesNotMatch(ctl[id], /wc-min|wc-max/, id);
   await page.click('#btnNew'); await page.click('[data-tpl=classic]');
   await page.fill('#sigName', 'Wide one'); await page.dispatchEvent('#sigName', 'input');
   await page.click('#btnAll');

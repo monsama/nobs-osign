@@ -5,6 +5,19 @@ What changed, in plain words, for whoever runs NOBS OSign. Update with
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
 
+## 0.9.115
+- **Fixed:** with several signatures selected, the check mark pushed the name onto a line of its
+  own; now it stands before the name.
+- **Windows:** on a phone the close button is in reach again; a window keeps a margin around it
+  and leaves the screen's edges free. Pulled at its corner, a window now follows the pointer (it
+  grew to both sides before). The pickers (image, field, template, what changed, compare) just
+  close: what they put in goes where the editor is when they are used. A window its own code
+  closes while it is minimised leaves no chip behind.
+- **All signatures:** the previews at 80 % again, smaller when wider than the card; a very long
+  one fades out at the bottom (a click opens it). No more console errors while the window is
+  sized.
+- Tidied: old styles and texts no longer used, comments, the update line in the setup guide.
+
 ## 0.9.114
 - **Every window can be minimised, maximised and closed** at its top right (before, only the big
   ones could), moved by its title and sized at its bottom right corner; a question just closes.

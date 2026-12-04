@@ -63,21 +63,28 @@
 
   // All signatures side by side, each as the preview shows it (the same values): to see that they
   // look alike before publishing. A click opens one.
-  // A preview in its card, as big as the card lets it be: all of its width in sight (made smaller
-  // when it is wider, never bigger than it is), as high as it is, no scrollbars. Again when the
-  // window changes size.
+  // A preview in its card: at 80 % as the cards always were, smaller when it is wider than the card
+  // (all of its width in sight, down to a quarter), as high as it is, no scrollbars. Very long ones
+  // end in a fade (a click opens the signature). Again when the window changes width.
+  const ALL_MAX_H = 520;
   function fitAll(frame) {
     const d = frame.contentDocument; if (!d || !d.body) return;
     d.body.style.zoom = '1';
     const room = frame.clientWidth - 28, need = d.body.scrollWidth;
-    d.body.style.zoom = String(need > room && room > 0 ? Math.max(0.35, room / need) : 1);
-    // As high as it is (no white below it), within reason.
+    d.body.style.zoom = String(room > 0 && need > 0 ? Math.max(0.25, Math.min(0.8, room / need)) : 0.8);
     frame.style.height = '0';
-    frame.style.height = Math.min(380, Math.max(110, d.documentElement.scrollHeight)) + 'px';
+    const h = d.documentElement.scrollHeight;
+    const fh = Math.min(ALL_MAX_H, Math.max(110, h));
+    frame.style.height = fh + 'px';
+    const card = frame.closest('.tpl-card');
+    if (card) { card.classList.toggle('clipped', h > ALL_MAX_H); card.style.setProperty('--clip-top', (fh - 48) + 'px'); }
   }
-  // Only when its width changes (a height set here would else call it again).
+  // Only when its width changes (a height set here would else call it again), after the layout.
   let allW = 0;
-  const allFit = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { const w = $('allList').clientWidth; if (w === allW) return; allW = w; $('allList').querySelectorAll('iframe').forEach(fitAll); }) : null;
+  const allFit = typeof ResizeObserver === 'function' ? new ResizeObserver(() => window.requestAnimationFrame(() => {
+    const w = $('allList').clientWidth; if (w === allW) return; allW = w;
+    $('allList').querySelectorAll('iframe').forEach(fitAll);
+  })) : null;
   if (allFit) allFit.observe($('allList'));
   function openAll() {
     flushSource();

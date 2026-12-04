@@ -29,7 +29,6 @@
     'None yet': 'Noch keine',
     'New': 'Neu',
     'Reply': 'Antwort',
-    'Limited': 'Eingeschränkt',
     // a signature
     'Signature name': 'Name der Signatur',
     'Duplicate': 'Duplizieren',
