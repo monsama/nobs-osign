@@ -5,9 +5,15 @@ What changed, in plain words, for whoever runs NOBS OSign. Update with
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
 
+## 0.9.114
+- **Every window can be minimised, maximised and closed** at its top right (before, only the big
+  ones could), moved by its title and sized at its bottom right corner; a question just closes.
+- **All signatures:** each preview fits its card, made smaller when it is wider, as high as it is,
+  without scrollbars; maximised, more of them side by side.
+
 ## 0.9.113
-- **Updates:** Microsoft sign-in library (msal-browser 5.30.0) and the AD library (ldapts).
-  **Add-in changed**: make the add-in files again.
+- **Updates:** Microsoft sign-in library (msal-browser 5.30.0) and the AD library (ldapts). The
+  add-in's files stay as they were: no need to make them again.
 
 ## 0.9.112
 - **Not assigned signatures, no longer folded away:** they stand below the others, after a thin

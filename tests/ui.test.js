@@ -2160,3 +2160,26 @@ test('a banner in the line of a field that can be empty: said in the preview and
   await page.waitForFunction(() => !/stands in the line of/.test(document.querySelector('#pvNote').textContent));
   await page.click('#btnDel'); await page.click('#askOk');
 });
+
+test('every window can be minimised and maximised (a question and the search only closed); all signatures fit their cards', { skip }, async () => {
+  await page.goto(url);
+  await page.waitForSelector('html[data-ready="1"]');
+  const ctl = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('dialog')].map((d) => [d.id, [...d.querySelectorAll('.wctl > button')].map((b) => b.className).join(' ')])));
+  for (const id of ['dlgAll', 'dlgPublish', 'dlgChanges', 'dlgCompare']) assert.equal(ctl[id], 'wc-min wc-max wc-close', id);
+  assert.doesNotMatch(ctl.dlgAsk, /wc-min|wc-max/);
+  await page.click('#btnNew'); await page.click('[data-tpl=classic]');
+  await page.fill('#sigName', 'Wide one'); await page.dispatchEvent('#sigName', 'input');
+  await page.click('#btnAll');
+  await page.waitForSelector('#dlgAll[open] iframe');
+  const fits = () => page.evaluate(() => [...document.querySelectorAll('#allList iframe')].every((f) => { const d = f.contentDocument; return d && d.documentElement.scrollWidth <= f.clientWidth + 1; }));
+  await page.waitForFunction(() => [...document.querySelectorAll('#allList iframe')].every((f) => f.style.height));
+  assert.equal(await fits(), true);
+  await page.click('#dlgAll .wc-max');
+  assert.equal(await page.evaluate(() => document.getElementById('dlgAll').classList.contains('maxed')), true);
+  await page.waitForTimeout(100);
+  assert.equal(await fits(), true);
+  await page.click('#dlgAll .wc-max');
+  await page.click('#dlgAll .wc-close');
+  await page.click('#sigList a:has-text("Wide one")'); await page.click('#btnDel'); await page.click('#askOk');
+  assert.deepEqual(errors, []);
+});
