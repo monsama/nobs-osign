@@ -219,8 +219,6 @@
     'one per person': 'eines pro Person',
     'Person': 'Person',
     'Contact': 'Kontakt',
-    'Signatures nobody gets yet: shown or folded away': 'Signaturen, die noch niemand bekommt: anzeigen oder einklappen',
-    'One of them is not published yet': 'Eine davon ist noch nicht veröffentlicht',
     'Update the add-in ({0} → {1})': 'Add-in aktualisieren ({0} → {1})',
     'Upload the add-in ({0})': 'Add-in hochladen ({0})',
     'Makes the add-in\'s files for this version and uploads them to Cloudflare Pages: Outlook takes them by itself.': 'Erstellt die Dateien des Add-ins für diese Version und lädt sie zu Cloudflare Pages hoch: Outlook übernimmt sie von selbst.',

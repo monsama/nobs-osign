@@ -306,14 +306,13 @@
     if (nu) nu.parentNode.hidden = !core.usesAdExport(S.config) && S.view !== 'users';
     const ul = $('sigList'); ul.textContent = '';
     if (!S.config.signatures.length) ul.append(el('li', { class: 'none' }, t('None yet')));
-    // The ones nobody gets, below the others in a group of their own, folded away (the one open,
-    // and the ones picked, stay in sight); a dot on the group when one of them is not published.
+    // The ones nobody gets, below the others.
     const { assigned, unassigned } = sigGroups();
-    const open = unassignedOpen(assigned.length);
     const item = (s, inGroup) => {
       const a = el('a', { href: '#', class: (S.view === 'sig' && !S.blockEdit && s.id === S.sigId ? 'active' : '') + (picked.has(s.id) ? ' picked' : ''), 'aria-current': S.view === 'sig' && s.id === S.sigId ? 'page' : null, 'aria-selected': picked.size ? String(picked.has(s.id)) : null, onclick: (e) => { e.preventDefault(); sigClick(s, e); } },
         el('span', { class: 'sig-name' }, el('span', { class: 'sig-title' }, s.name || t('(no name)')), stateDot(s)),
         sigMeta(s, inGroup));
+      if (inGroup) a.title = t('Not assigned');
       a.addEventListener('contextmenu', (e) => { e.preventDefault(); sigMenu(s, e.clientX, e.clientY); });
       a.addEventListener('keydown', (e) => {
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = a.getBoundingClientRect(); sigMenu(s, r.left + 24, r.bottom); }
@@ -334,20 +333,10 @@
     const fit = (s) => !fq || String(s.name || '').toLowerCase().includes(fq);
     $('sigFilterRow').hidden = S.config.signatures.length < 8 && !fq;
     assigned.filter(fit).forEach((s) => ul.append(item(s, false)));
-    // Only both kinds make a group worth folding: else the list as it is.
+    // The ones nobody gets below the others, after a thin line and in a lighter grey: there, not in
+    // the way. Alone (none assigned yet) they are the list as it is.
     if (!assigned.length) unassigned.filter(fit).forEach((s) => ul.append(item(s, false)));
-    else if (unassigned.length) {
-      const pending = unassigned.some((s) => sigState(s) === 'changed' || sigState(s) === 'new');
-      const head = el('button', { type: 'button', class: 'sig-group' + (open ? ' open' : ''), 'aria-expanded': String(open), id: 'sigGroupUnassigned',
-        title: t('Signatures nobody gets yet: shown or folded away'), onclick: () => { setUnassignedOpen(!open); renderList(); } },
-        el('span', { class: 'chev', 'aria-hidden': 'true' }), el('span', null, t('Not assigned')), el('span', { class: 'sig-group-n' }, String(unassigned.length)),
-        pending ? el('span', { class: 'sig-group-dot', title: t('One of them is not published yet') }) : null);
-      ul.append(el('li', { class: 'sig-group-li' }, head));
-      unassigned.filter(fit).forEach((s) => {
-        const keep = open || !!fq || (S.view === 'sig' && !S.blockEdit && s.id === S.sigId) || picked.has(s.id);
-        if (keep) ul.append(item(s, true));
-      });
-    }
+    else unassigned.filter(fit).forEach((s, i) => { const li = item(s, true); li.classList.add('nobody'); if (!i) li.classList.add('nobody-first'); ul.append(li); });
     if (fq && !ul.querySelector('li a')) ul.append(el('li', { class: 'none' }, t('No signature named like that.')));
     // A building block in the editor: Building blocks is where one is.
     document.querySelectorAll('.nav-list a').forEach((a) => a.classList.toggle('active', a.dataset.view === (S.blockEdit ? 'blocks' : S.view)));
@@ -365,12 +354,6 @@
     const all = S.config.signatures || [];
     return { assigned: all.filter((s) => !core.forNobody(s)), unassigned: all.filter((s) => core.forNobody(s)) };
   }
-  // Folded away unless opened (kept in this browser); open while there is nothing else to show.
-  function unassignedOpen(nAssigned) {
-    let v = null; try { v = localStorage.getItem('osign.unassigned'); } catch (e) { v = null; }
-    return v ? v === 'open' : nAssigned === 0;
-  }
-  function setUnassignedOpen(on) { try { localStorage.setItem('osign.unassigned', on ? 'open' : 'closed'); } catch (e) { /* this time only */ } }
   // A click in the list: open it, or with Ctrl/Shift pick several.
   function sigClick(s, e) {
     const g = sigGroups(), list = g.assigned.concat(g.unassigned);

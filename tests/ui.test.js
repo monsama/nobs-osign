@@ -28,7 +28,6 @@ async function signedIn(opts) {
   await ctx.addCookies([{ name: 'osign_session', value: cookie, url: base }]);
   // The group of signatures nobody gets open, as the tests find them by their place in the list
   // (its own test folds it).
-  await ctx.addInitScript(() => { try { if (!localStorage.getItem('osign.unassigned')) localStorage.setItem('osign.unassigned', 'open'); } catch (e) { /* none */ } });
   return ctx;
 }
 
@@ -1158,8 +1157,8 @@ test('who gets it: a new signature is not assigned until the entire organization
   await page.click('#btnNew'); await page.click('[data-tpl=classic]');
   await page.waitForSelector('#viewSig:not([hidden])');
   assert.equal(await page.textContent('#audienceSummary'), 'not assigned');
-  // Not assigned: said on it, or (with assigned ones there) by the group it is in, which keeps it in sight.
-  assert.ok(await page.evaluate(() => { const a = document.querySelector('#sigList li a.active'); if (/Not assigned/.test(a.textContent)) return true; let li = a.closest('li').previousElementSibling; while (li && !li.classList.contains('sig-group-li')) li = li.previousElementSibling; return !!li; }));
+  // Not assigned: said on it, or (with assigned ones there) shown below them, lighter.
+  assert.ok(await page.evaluate(() => { const a = document.querySelector('#sigList li a.active'); if (/Not assigned/.test(a.textContent)) return true; return a.closest('li').classList.contains('nobody'); }));
   await page.click('#audienceSummary');
   assert.equal(await page.isChecked('input[name=audMode][value=none]'), true);
   await page.click('.seg label:has(input[value=all])');
@@ -1388,30 +1387,24 @@ test('changes not published yet: marked in the list, and discarded back to what 
   assert.deepEqual(errors, []);
 });
 
-test('not assigned ones: a group below the others, folded away (the one open stays in sight), opened and folded by a click', { skip }, async () => {
+test('not assigned ones: below the others, after a line, lighter; never folded away', { skip }, async () => {
   await page.goto(url);
   await page.waitForSelector('html[data-ready="1"]');
-  await page.evaluate(() => { try { localStorage.setItem('osign.unassigned', 'closed'); } catch (e) { /* none */ } });
   // One for everyone, one for nobody.
   await page.click('#btnNew'); await page.click('[data-tpl=classic]');
   await page.fill('#sigName', 'For all'); await page.dispatchEvent('#sigName', 'input');
   await page.click('#audienceSummary'); await page.click('.seg label:has(input[value=all])'); await page.keyboard.press('Escape');
   await page.click('#btnNew'); await page.click('[data-tpl=compact]');
   await page.fill('#sigName', 'For nobody'); await page.dispatchEvent('#sigName', 'input');
-  await page.waitForSelector('#sigGroupUnassigned');
-  // Folded, but the one open is in sight.
-  await page.goto(url); await page.waitForSelector('html[data-ready="1"]');
   await page.click('#sigList a:has-text("For all")');
-  await page.click('#sigGroupUnassigned').catch(() => {});
-  if (await page.getAttribute('#sigGroupUnassigned', 'aria-expanded') === 'true') await page.click('#sigGroupUnassigned');
-  await page.click('#sigGroupUnassigned'); await page.click('#sigList a:has-text("For nobody")'); await page.click('#sigGroupUnassigned');
-  assert.equal(await page.getAttribute('#sigGroupUnassigned', 'aria-expanded'), 'false');
-  assert.match(await page.textContent('#sigList'), /For nobody/);
-  await page.click('#sigList a:has-text("For all")');
-  await page.waitForFunction(() => !/For nobody/.test(document.querySelector('#sigList').textContent));
-  await page.click('#sigGroupUnassigned');
   await page.waitForFunction(() => /For nobody/.test(document.querySelector('#sigList').textContent));
-  assert.equal(await page.getAttribute('#sigGroupUnassigned', 'aria-expanded'), 'true');
+  const look = await page.evaluate(() => {
+    const lis = [...document.querySelectorAll('#sigList li')], all = lis.find((li) => /For all/.test(li.textContent)), nobody = lis.find((li) => /For nobody/.test(li.textContent));
+    const first = document.querySelector('#sigList li.nobody-first');
+    return { after: lis.indexOf(nobody) > lis.indexOf(all), marked: nobody.classList.contains('nobody'), allPlain: !all.classList.contains('nobody'), line: !!first && getComputedStyle(first).borderTopStyle === 'solid',
+      grey: getComputedStyle(nobody.querySelector('a')).color !== getComputedStyle(all.querySelector('a')).color, tip: /Not assigned/.test(nobody.querySelector('a').title), toggle: !!document.querySelector('#sigList button') };
+  });
+  assert.deepEqual(look, { after: true, marked: true, allPlain: true, line: true, grey: true, tip: true, toggle: false });
   for (const n of ['For nobody', 'For all']) { await page.click('#sigList a:has-text("' + n + '")'); await page.click('#btnDel'); await page.click('#askOk'); }
   assert.deepEqual(errors, []);
 });
