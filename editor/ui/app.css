@@ -1442,3 +1442,15 @@ button.linklike:hover { text-decoration-thickness: 2px; }
 button.linklike:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* A note in the preview with nothing to do: one quiet line. */
 #pvNote .pv-quiet { color: var(--muted); font-size: 12px; }
+/* The signature list: the name, and under it one quiet line in words (role, who gets it,
+   campaign, state) instead of a row of labels; every entry the same height. */
+.sig-list li a { padding: 6px 10px; }
+.sig-list .sig-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; }
+.sig-list li a.active .sig-name { font-weight: 600; }
+.sig-list .sig-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sig-list .sig-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; margin-left: auto; }
+.sig-list .sig-meta { display: block; margin-top: 1px; font-size: 11.5px; line-height: 16px; color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sig-list .sig-meta .m-role { color: var(--accent); font-weight: 600; }
+.sig-list .sig-meta .m-warn { color: var(--warn); }
+.sig-list .sig-meta .m-ok { color: var(--ok); }
+.sig-list .sig-meta .m-sep { opacity: .6; }

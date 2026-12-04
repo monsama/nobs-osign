@@ -980,6 +980,7 @@
     'The file is not the image its name says.': 'Die Datei ist nicht das Bild, das ihr Name sagt.',
     'Only who asked for it, or the local account admin, can withdraw it.': 'Zurückziehen kann sie nur, wer sie angefragt hat, oder der lokale Admin.',
     'User to look up': 'Gesuchte Person',
+    'Everyone': 'Alle',
     'The image {0} stands in the line of {1}, and goes with it whenever that is empty. Put it in a line of its own: Enter right after the field.': 'Das Bild {0} steht in der Zeile von {1} und fällt mit ihr weg, wann immer das Feld leer ist. In eine eigene Zeile setzen: Enter direkt nach dem Feld.',
     'Images in the line of a field, gone with it when the field is empty: {0}. Put each in a line of its own (Enter right after the field).': 'Bilder in der Zeile eines Felds, die mit ihr wegfallen, wenn das Feld leer ist: {0}. Jedes in eine eigene Zeile setzen (Enter direkt nach dem Feld).',
     'Images that go with an empty line: {0}': 'Bilder, die mit einer leeren Zeile wegfallen: {0}',
