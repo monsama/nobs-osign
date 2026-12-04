@@ -170,12 +170,15 @@
     }
     function maximize(d, on) {
       d.classList.toggle('maxed', on);
+      // Sized by hand before: the whole screen now, that size again after.
+      if (on) { d.dataset.w = d.style.width; d.dataset.h = d.style.height; d.style.width = ''; d.style.height = ''; } else if (d.dataset.w !== undefined) { d.style.width = d.dataset.w; d.style.height = d.dataset.h; }
       const b = d.querySelector('.wc-max');
       b.innerHTML = on ? WIN_ICON.unmax : WIN_ICON.max;
       b.title = on ? t('Restore') : t('Maximise'); b.setAttribute('aria-label', b.title);
       place(d);
     }
-    const BIG_DIALOGS = ['dlgWizard', 'dlgSettings', 'dlgHistory', 'dlgDiff', 'dlgAudit', 'dlgImport'];
+    // A question (yes or no) and the search just close: the others are windows.
+    const SMALL_DIALOGS = ['dlgAsk', 'dlgFind'];
     document.querySelectorAll('dialog').forEach((d) => {
       const bar = d.querySelector('.dlg > h2:first-child, .wiz-head');
       if (!bar) return;
@@ -193,8 +196,10 @@
         lastTop.after(body);
       }
       const btn = (cls, icon, label, fn) => { const b = el('button', { type: 'button', class: cls, title: label, 'aria-label': label, onclick: fn }); b.innerHTML = icon; return b; };
-      // Minimise and maximise only where there is much to read or work through; the others just close.
-      const big = BIG_DIALOGS.includes(d.id);
+      // Minimise and maximise in every window; a question and the search just close. A window's
+      // size can be changed at its bottom right corner too.
+      const big = !SMALL_DIALOGS.includes(d.id);
+      if (big) d.classList.add('win');
       d.append(el('div', { class: 'wctl' },
         big ? btn('wc-min', WIN_ICON.min, t('Minimise'), minimize) : null,
         big ? btn('wc-max', WIN_ICON.max, t('Maximise'), () => maximize(d, !d.classList.contains('maxed'))) : null,

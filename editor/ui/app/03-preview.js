@@ -63,6 +63,22 @@
 
   // All signatures side by side, each as the preview shows it (the same values): to see that they
   // look alike before publishing. A click opens one.
+  // A preview in its card, as big as the card lets it be: all of its width in sight (made smaller
+  // when it is wider, never bigger than it is), as high as it is, no scrollbars. Again when the
+  // window changes size.
+  function fitAll(frame) {
+    const d = frame.contentDocument; if (!d || !d.body) return;
+    d.body.style.zoom = '1';
+    const room = frame.clientWidth - 28, need = d.body.scrollWidth;
+    d.body.style.zoom = String(need > room && room > 0 ? Math.max(0.35, room / need) : 1);
+    // As high as it is (no white below it), within reason.
+    frame.style.height = '0';
+    frame.style.height = Math.min(380, Math.max(110, d.documentElement.scrollHeight)) + 'px';
+  }
+  // Only when its width changes (a height set here would else call it again).
+  let allW = 0;
+  const allFit = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { const w = $('allList').clientWidth; if (w === allW) return; allW = w; $('allList').querySelectorAll('iframe').forEach(fitAll); }) : null;
+  if (allFit) allFit.observe($('allList'));
   function openAll() {
     flushSource();
     const src = $('pvSource');
@@ -73,8 +89,12 @@
       // Its images from this server (signed in): same origin, still no scripts. A photo that is not
       // there goes, as in the preview.
       const frame = el('iframe', { tabindex: '-1', 'aria-hidden': 'true', sandbox: 'allow-same-origin' });
-      frame.addEventListener('load', () => { const d = frame.contentDocument; if (d) d.querySelectorAll('img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove()); }); });
-      frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:12px 14px;font-family:Aptos,Calibri,Arial,sans-serif;font-size:11pt;color:#222;zoom:.8}p{margin:0}table{border-collapse:collapse}</style></head><body>' + html + '</body></html>';
+      frame.addEventListener('load', () => {
+        const d = frame.contentDocument; if (!d) return;
+        d.querySelectorAll('img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove()); i.addEventListener('load', () => fitAll(frame)); });
+        fitAll(frame);
+      });
+      frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>html{overflow:hidden}body{margin:12px 14px;font-family:Aptos,Calibri,Arial,sans-serif;font-size:11pt;color:#222;zoom:.8;width:max-content;min-width:calc(100% - 28px)}p{margin:0}table{border-collapse:collapse}</style></head><body>' + html + '</body></html>';
       const b = el('button', { type: 'button', class: 'tpl-card', 'data-sig': s.id }, frame,
         el('span', { class: 'tpl-name' }, s.name || t('(no name)')),
         el('span', { class: 'tpl-text' }, [s.defaultNew ? t('New') : '', s.defaultReply ? t('Reply') : '', s.language ? s.language.toUpperCase() : '', audienceText(s)].filter(Boolean).join(' · ')));
