@@ -9,7 +9,7 @@
     "server": "node server/index.js"
   },
   "dependencies": {
-    "@azure/msal-browser": "5.30.0",
+    "@azure/msal-browser": "5.31.0",
     "@noble/hashes": "2.4.0",
     "ldapts": "9.3.6"
   },
@@ -17,7 +17,7 @@
     "esbuild": "0.28.2",
     "jsdom": "31.0.1",
     "ldapjs": "3.0.7",
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   },
   "license": "GPL-3.0-or-later"
 }
