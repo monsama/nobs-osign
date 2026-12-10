@@ -49,7 +49,7 @@
         <button id="btnNew" class="icon-btn" title="New signature" aria-label="New signature">+</button>
       </span>
     </div>
-    <div id="sigPicked" class="sig-picked" hidden><span id="sigPickedN"></span><span class="spacer"></span><button type="button" id="sigPickedDel" class="small danger">Delete…</button><button type="button" id="sigPickedNone" class="small ghost" title="Let go of the selection (Esc)">Cancel</button></div>
+    <div id="sigPicked" class="sig-picked" hidden><span id="sigPickedN"></span><span class="spacer"></span><button type="button" id="sigPickedAud" class="small">Who gets them…</button><button type="button" id="sigPickedDel" class="small danger">Delete…</button><button type="button" id="sigPickedNone" class="small ghost" title="Let go of the selection (Esc)">Cancel</button></div>
     <div id="sigFilterRow" class="sig-filter" hidden><input id="sigFilter" type="search" placeholder="Filter signatures" aria-label="Filter signatures" autocomplete="off"></div>
     <ul id="sigList" class="sig-list" aria-multiselectable="true"></ul>
     </section>
@@ -268,6 +268,9 @@
       <label class="check block"><input type="checkbox" id="optOwn"> Users may make a signature of their own from a company one, all of it theirs to change (in the add-in's pane) <button type="button" class="help" data-help="hOwn" aria-label="Help">?</button></label>
       <label class="check block"><input type="checkbox" id="optMeetings"> Sign new meetings too</label>
       <label class="check block"><input type="checkbox" id="optNoProfile"> Insert a signature even when the user's details could not be read (the fields stay empty) <button type="button" class="help" data-help="hNoProfile" aria-label="Help">?</button></label>
+      <label class="block opt-mail">Wrong details are reported to (e-mail address)
+        <input type="email" id="optSupportMail" placeholder="servicedesk@…" autocomplete="off" spellcheck="false"></label>
+      <p class="hint">Users see in the add-in's pane which of their details are empty, and with this address «Details wrong? Write to IT»: a new message to it with their details as the signature has them. Empty: no such link.</p>
       </section>
       <section class="sect-card"><h3>Where the users' values come from <button type="button" class="help" data-help="hVsrc" aria-label="Help">?</button></h3>
       <fieldset class="sources">
@@ -294,6 +297,7 @@
         <button type="button" id="usersCsv" class="ghost" hidden title="Who gets what, as shown, as a CSV file (Excel)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>CSV</button>
         <span id="usersInfo" class="users-info"></span>
       </div>
+      <div id="usersSum" class="users-sum" hidden></div>
       <div id="usersEmpty"></div>
       <div class="table-wrap"><table class="fields users"><thead id="usersHead"></thead><tbody id="usersRows"></tbody></table></div>
       <p id="usersMore" class="hint"></p>
@@ -383,6 +387,23 @@
   </form>
 </dialog>
 
+<dialog id="dlgAudMany">
+  <form method="dialog" class="dlg">
+    <h2>Who gets them</h2>
+    <p id="amLead" class="lead"></p>
+    <ul id="amList" class="rep-list"></ul>
+    <div class="seg" role="radiogroup" aria-label="Who gets them">
+      <label><input type="radio" name="amMode" value="add" checked> Add to them</label>
+      <label><input type="radio" name="amMode" value="all"> Entire organization</label>
+      <label><input type="radio" name="amMode" value="none"> Not assigned</label>
+    </div>
+    <div id="amSome">
+      <div class="tokens" id="amTokens"><input id="amInput" placeholder="Add an AD group, a department or @domain…" autocomplete="off" aria-label="Add an AD group, a department or @domain"></div>
+      <p class="hint">Added to what each of them has already; the entire organization becomes these.</p>
+    </div>
+    <div class="dlg-foot"><button value="cancel" class="ghost">Cancel</button><button type="button" id="amGo" class="primary">Apply</button></div>
+  </form>
+</dialog>
 <dialog id="dlgReplace">
   <form method="dialog" class="dlg">
     <h2>Replace in all signatures</h2>

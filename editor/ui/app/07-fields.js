@@ -113,6 +113,7 @@
   }
   function renderOptions() {
     Object.entries(OPTS).forEach(([id, k]) => { $(id).checked = !!S.config.options[k]; });
+    $('optSupportMail').value = S.config.options.supportMail || '';
     installShow();
     const mode = core.valueSource(S.config);
     document.querySelectorAll('input[name=vsrc]').forEach((r) => { r.checked = r.value === mode; });
@@ -139,6 +140,13 @@
     S.config.options.valueSource = r.value; changed({ list: false }); renderOptions();
   }));
   Object.entries(OPTS).forEach(([id, k]) => $(id).addEventListener('change', () => { S.config.options[k] = $(id).checked; changed({ list: false }); }));
+  // Where users report wrong details: an address, or none (then the add-in offers no link).
+  $('optSupportMail').addEventListener('change', () => {
+    const v = $('optSupportMail').value.trim();
+    if (v && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(v)) { toast(t('Not an e-mail address: {0}', v), true); $('optSupportMail').value = S.config.options.supportMail || ''; return; }
+    if (v) S.config.options.supportMail = v; else delete S.config.options.supportMail;
+    changed({ list: false });
+  });
   $('lnkSetup').addEventListener('click', (e) => { e.preventDefault(); $('dlgHelp').showModal(); });
 
   document.querySelectorAll('.nav-list a[data-view]').forEach((a) => a.addEventListener('click', (e) => {
@@ -181,7 +189,7 @@
     // Not read yet: said in the page, as the other pages say what to do first.
     $('usersEmpty').replaceChildren(...(!off && !snap ? [emptyState('photo', t('Not read from AD yet.'),
       t('Read from AD shows everyone with the values their signature would get, and who gets none. Nothing is written until you publish.'))] : []));
-    if (off || !snap) { $('usersInfo').textContent = ''; return; }
+    if (off || !snap) { $('usersInfo').textContent = ''; $('usersSum').hidden = true; return; }
     const c = snap.counts;
     $('usersInfo').textContent = t('Read {0}: {1} users - {2} new, {3} changed, {4} removed.', when(snap.readAt), snap.users.length, c.new, c.changed, c.removed) +
       (!S.snapMatches ? ' ' + t('The fields or groups changed since: read again.') : snap.written ? ' ' + t('Published already.') : ' ' + t('Not published yet.'));
@@ -190,6 +198,7 @@
     const gets = whoGets(snap.users);
     const none = snap.users.filter((u) => !gets.get(u).new);
     $('usersInfo').textContent += ' ' + (none.length ? t('{0} of them get no signature for new mail.', none.length) : t('Everyone gets a signature for new mail.'));
+    usersSummary(snap.users, gets);
     head.append(el('tr', null, el('th', null, t('Name')), el('th', null, t('Mail')), el('th', null, t('New mail')), el('th', null, t('Replies')), fields.map((f) => el('th', null, (f.label || f.key))), showGroups ? el('th', null, t('Groups')) : null));
     const q = $('usersFilter').value.trim().toLowerCase();
     const only = $('usersChanges').checked, noneOnly = $('usersNone').checked;
@@ -205,7 +214,7 @@
         // one under it, the same ones need no word.
         el('td', { class: 'nowrap' }, u.name || '', u.status === 'new' ? el('span', { class: 'st new', style: 'margin-left:6px' }, t('new')) : null),
         el('td', null, u.mail),
-        ['new', 'reply'].map((k) => { const g = gets.get(u)[k]; return el('td', { class: 'nowrap' + (g ? '' : ' none') }, g ? g.name : t('none')); }),
+        ['new', 'reply'].map((k) => { const g = gets.get(u)[k]; return el('td', { class: 'nowrap' + (g ? '' : ' none') }, g ? g.name : t('none'), alsoMark(gets.get(u), k)); }),
         fields.map((f) => {
           const v = (u.values || {})[f.key] || '', was = u.old ? (u.old[f.key] || '') : null;
           const chg = u.status === 'changed' && was !== null && was !== v;
@@ -221,6 +230,43 @@
     if (rows.length > LIMIT) $('usersMore').textContent = t('{0} more - narrow the search to see them.', rows.length - LIMIT);
     if (!rows.length && !snap.removed.length) body.append(el('tr', null, el('td', { colspan: fields.length + (showGroups ? 5 : 4) }, only ? t('No changes: everything is as published.') : t('No users found.'))));
   }
+  // Several defaults open to someone: beside the one that goes in, how many more, and why that one.
+  function alsoMark(g, k) {
+    const all = g.all[k];
+    if (all.length < 2) return null;
+    const others = all.slice(1).map((x) => x.sig.name).join(', ');
+    return el('span', { class: 'also' + (g.tie[k] ? ' tie' : ''), title: g.tie[k]
+      ? t('Also a default for them: {0}. Just as specific, so the first in the list goes in: change the order with right-click → Move up / Move down.', others)
+      : t('Also a default for them: {0}. «{1}» goes in: it is meant for fewer people (a campaign, their language, a domain, group or department).', others, all[0].sig.name) }, '+' + (all.length - 1));
+  }
+  // The overview, for a pilot too: how many get a signature by OSign, which one, by group; and where
+  // several defaults meet (the order in the list deciding).
+  function usersSummary(users, gets) {
+    const box = $('usersSum'), n = users.length;
+    const withSig = users.filter((u) => gets.get(u).new).length;
+    const by = new Map(); users.forEach((u) => { const g = gets.get(u).new; if (g) by.set(g, (by.get(g) || 0) + 1); });
+    const order = (S.config.signatures || []).filter((s) => by.has(s));
+    const pct = (x) => n ? Math.round(x * 100 / n) + '%' : '';
+    const parts = [el('p', { class: 'sum-head' }, el('b', null, t('{0} of {1} get a signature by OSign ({2})', withSig, n, pct(withSig))),
+      n - withSig ? el('span', { class: 'sum-none' }, ' · ' + t('{0} without', n - withSig)) : null)];
+    if (order.length) parts.push(el('p', null, el('span', { class: 'sum-k' }, t('New mail') + ':'), ...order.map((s) => el('span', { class: 'sum-chip' }, s.name, el('b', null, String(by.get(s)))))));
+    // As the signatures write them (the list of those used is in lower case).
+    const spelt = {}; (S.config.signatures || []).forEach((x) => ((x.audience || {}).groups || []).forEach((gr) => { spelt[gr.toLowerCase()] = spelt[gr.toLowerCase()] || gr; }));
+    const groups = core.groupsUsed(S.config).map((gr) => spelt[gr.toLowerCase()] || gr);
+    if (groups.length) {
+      parts.push(el('p', null, el('span', { class: 'sum-k' }, t('Groups') + ':'), ...groups.map((gr) => {
+        const lc = gr.toLowerCase(), members = users.filter((u) => (u.groups || []).some((x) => String(x).toLowerCase() === lc));
+        const w = members.filter((u) => gets.get(u).new).length;
+        return el('span', { class: 'sum-chip', title: t('{0} members, {1} of them with a signature', members.length, w) }, gr, el('b', null, w + '/' + members.length));
+      })));
+    }
+    const several = users.filter((u) => gets.get(u).all.new.length > 1), ties = several.filter((u) => gets.get(u).tie.new);
+    if (several.length) {
+      parts.push(el('p', { class: ties.length ? 'sum-tie' : '' }, t('{0} match several defaults for new mail (+ in the table).', several.length) + ' ' +
+        (ties.length ? t('For {0} of them they are equally specific: the first in the list goes in. Change the order with right-click → Move up / Move down.', ties.length) : t('The one meant for fewer people goes in.'))));
+    }
+    box.replaceChildren(...parts); box.hidden = false;
+  }
   $('btnAdRead').addEventListener('click', async () => {
     $('btnAdRead').disabled = true; $('usersInfo').textContent = t('Reading…');
     try { await saving; const r = await api('ad/read', adRequest(prepared())); S.snap = r; S.snapMatches = true; }
@@ -232,12 +278,16 @@
   $('usersChanges').addEventListener('change', renderUsers);
   $('usersNone').addEventListener('change', () => { if ($('usersNone').checked) $('usersChanges').checked = false; renderUsers(); });
   // For each user read from AD: { new, reply }, the signatures they get by the central defaults
-  // (their own pick in the add-in aside). Their department, when the AD fields have it.
+  // (their own pick in the add-in aside), all the defaults open to them (all: { new, reply }, the one
+  // going in first), and whether the order in the list decided (tie: { new, reply }).
   function whoGets(list) {
     const m = new Map(), now = new Date();
     (list || []).forEach((u) => {
       const v = Object.assign({}, u.values || {});
-      m.set(u, { new: core.pick(S.config, v, u.mail, 'new', null, u.groups || [], now), reply: core.pick(S.config, v, u.mail, 'reply', null, u.groups || [], now) });
+      const all = { new: core.defaultsFor(S.config, v, u.mail, 'new', u.groups || [], now), reply: core.defaultsFor(S.config, v, u.mail, 'reply', u.groups || [], now) };
+      // Equal: the first two as specific as each other, so the order in the list decides.
+      const tie = (d) => d.length > 1 && d[0].score === d[1].score;
+      m.set(u, { new: all.new.length ? all.new[0].sig : null, reply: all.reply.length ? all.reply[0].sig : null, all, tie: { new: tie(all.new), reply: tie(all.reply) } });
     });
     return m;
   }

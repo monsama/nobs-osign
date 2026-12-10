@@ -5,6 +5,22 @@ What changed, in plain words, for whoever runs NOBS OSign. Update with
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
 
+## 0.9.116 (add-in changed)
+- **Add-in, for the user:** each card says where it goes («In your new mail», «In your replies»),
+  and a new choice shows on its card at once. A signature that leaves out a line because a field is
+  empty says so («Empty for you, so not in the signature: Mobile»).
+- **Wrong details reported in one click:** under *Add-in → Behaviour* an address for IT (e.g. the
+  service desk). The pane then offers «Details wrong? Write to IT»: a new mail with the person's
+  details as their signature has them. Without an address, no link.
+- **Several signatures at once:** with more than one selected, *Who gets them…* adds groups,
+  departments or domains to each, or sets them all to the entire organization or to nobody (Undo
+  in the message).
+- **Users: an overview** above the table: how many get a signature by OSign, by signature and by
+  group (good for a pilot group). Someone with several defaults gets a «+1» with which one wins
+  and why; where two are just as specific and the order in the list decides, it is marked, and the
+  publish check names the pairs.
+- **Add-in changed**: make the add-in files again.
+
 ## 0.9.115
 - **Fixed:** with several signatures selected, the check mark pushed the name onto a line of its
   own; now it stands before the name.

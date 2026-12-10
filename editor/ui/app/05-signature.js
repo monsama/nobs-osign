@@ -146,6 +146,68 @@
   }
   $('sigPickedDel').addEventListener('click', () => deletePicked());
   $('sigPickedNone').addEventListener('click', () => pickClear());
+  // Who gets them, for all the selected at once: groups, departments or domains added to each, or
+  // all of them for the entire organization, or for nobody. Shown first: each one, as it is now.
+  const amToks = [];
+  function amShow() {
+    const mode = (document.querySelector('input[name=amMode]:checked') || {}).value || 'add';
+    $('amSome').hidden = mode !== 'add';
+    $('amTokens').replaceChildren(...amToks.map(([kind, v]) => el('span', { class: 'tok tok-' + kind, title: t(AUD_KINDS[kind].label) },
+      el('span', { class: 'tok-i', 'aria-hidden': 'true' }, AUD_KINDS[kind].icon), kind === 'domains' ? '@' + v : v,
+      el('button', { type: 'button', class: 'tok-x', 'aria-label': t('Remove {0}', v), onclick: () => { amToks.splice(amToks.findIndex((x) => x[0] === kind && x[1] === v), 1); amShow(); } }, '×'))), $('amInput'));
+    $('amGo').disabled = mode === 'add' && !amToks.length;
+  }
+  function amAdd(kind, value) {
+    let v = String(value || '').trim(); if (!v) return;
+    if (kind === 'domains') v = v.replace(/^@/, '').toLowerCase();
+    if (!amToks.some((x) => x[0] === kind && x[1].toLowerCase() === v.toLowerCase())) amToks.push([kind, v]);
+    $('amInput').value = ''; amShow(); $('amInput').focus();
+  }
+  $('sigPickedAud').addEventListener('click', () => {
+    const list = S.config.signatures.filter((x) => picked.has(x.id));
+    if (list.length < 2) return;
+    amToks.length = 0; $('amInput').value = '';
+    document.querySelector('input[name=amMode][value=add]').checked = true;
+    $('amLead').textContent = t('For the {0} selected signatures. Now:', list.length);
+    $('amList').replaceChildren(...list.map((x) => el('li', null, el('b', null, x.name || t('(no name)')), ' - ' + audienceText(x))));
+    amShow();
+    $('dlgAudMany').showModal(); $('amInput').focus();
+  });
+  document.querySelectorAll('input[name=amMode]').forEach((r) => r.addEventListener('change', amShow));
+  suggest($('amInput'), { min: 2, fetch: async (q) => {
+    if (/^@/.test(q)) return [{ value: q.replace(/^@/, ''), label: '@' + q.replace(/^@/, ''), sub: t('Sender domain'), kind: 'domains' }];
+    if (!adOn()) return [];
+    const [g, d] = await Promise.all([api('ad/groups', { query: q }).then((r) => r.groups).catch(() => []), api('ad/departments', { query: q }).then((r) => r.departments).catch(() => [])]);
+    return g.map((x) => ({ value: x, label: x, sub: t('AD group'), kind: 'groups' })).concat(d.map((x) => ({ value: x, label: x, sub: t('Department'), kind: 'departments' })));
+  }, pick: (it) => amAdd(it.kind, it.value) });
+  $('amInput').addEventListener('keydown', (e) => {
+    if (e.defaultPrevented) return;
+    const v = $('amInput').value.trim();
+    if ((e.key === 'Enter' || e.key === ',' || e.key === ';') && v) { e.preventDefault(); amAdd(/^@/.test(v) || /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v) ? 'domains' : 'groups', v); }
+    else if (e.key === 'Enter') e.preventDefault();
+  });
+  $('amTokens').addEventListener('click', (e) => { if (e.target === $('amTokens')) $('amInput').focus(); });
+  $('amGo').addEventListener('click', () => {
+    const mode = (document.querySelector('input[name=amMode]:checked') || {}).value || 'add';
+    const list = S.config.signatures.filter((x) => picked.has(x.id));
+    const before = list.map((x) => [x, JSON.parse(JSON.stringify(x.audience || {}))]);
+    for (const x of list) {
+      const a = x.audience || (x.audience = { groups: [], departments: [], domains: [] });
+      delete x.__audSome;
+      if (mode === 'all' || mode === 'none') Object.assign(a, { groups: [], departments: [], domains: [], everyone: mode === 'all' });
+      else {
+        for (const [kind, v] of amToks) { const l = a[kind] || (a[kind] = []); if (!l.some((y) => y.toLowerCase() === v.toLowerCase())) l.push(v); }
+        a.everyone = false;
+      }
+    }
+    $('dlgAudMany').close();
+    changed();
+    const cur = sig(); if (cur && picked.has(cur.id)) audienceShow(cur);
+    toast(t('Who gets it changed for {0} signatures.', list.length), false, { label: t('Undo'), run: () => {
+      for (const [x, a] of before) x.audience = a;
+      changed(); const c = sig(); if (c) audienceShow(c);
+    } });
+  });
   function sigMenu(s, x, y) {
     closeMenu();
     // On one of several picked: what is done with all of them.

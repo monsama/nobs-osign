@@ -61,3 +61,11 @@ select { appearance: none; -webkit-appearance: none; padding-right: 28px; cursor
 .own-edit .fld { background: #fff3bf; outline: 1px dashed #d4a017; border-radius: 2px; padding: 0 2px; cursor: text; min-width: 2.5em; display: inline-block; }
 .own-edit .fld:focus { outline: 2px solid var(--accent); background: #fffbe6; }
 .own-edit .fld:empty::before { content: attr(data-ph); color: #8a6d00; font-style: italic; }
+
+/* What goes where for this person: said on the card, which is marked; the one just chosen flashes. */
+.card-head .in-use { display: inline-block; margin-bottom: 3px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.card.used { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.card.flash { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); transition: box-shadow .3s; }
+/* The fields empty for this person, and where to report wrong ones. */
+.card-head small.empty { color: var(--muted); font-style: italic; }
+.card-head a.report, .foot a.report { font-size: 12px; white-space: nowrap; }

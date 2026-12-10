@@ -197,7 +197,7 @@
     // A question (yes or no) and the search just close, and so do the pickers (an image, a field, a
     // template, what changed): what they put in goes where the editor is when they are used, so
     // they are not left for later. The others are windows.
-    const SMALL_DIALOGS = ['dlgAsk', 'dlgFind', 'dlgImage', 'dlgPlaceholder', 'dlgTpl', 'dlgChanges', 'dlgCompare', 'dlgReplace'];
+    const SMALL_DIALOGS = ['dlgAsk', 'dlgFind', 'dlgImage', 'dlgPlaceholder', 'dlgTpl', 'dlgChanges', 'dlgCompare', 'dlgReplace', 'dlgAudMany'];
     document.querySelectorAll('dialog').forEach((d) => {
       const bar = d.querySelector('.dlg > h2:first-child, .wiz-head');
       if (!bar) return;

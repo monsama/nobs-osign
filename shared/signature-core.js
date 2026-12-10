@@ -660,19 +660,26 @@
     var want = allowChoice && prefs ? prefs[kind] : null;
     if (want === 'none') return null;
     if (want) { for (var i = 0; i < list.length; i++) if (list[i].id === want) return list[i]; }
-    // Of the defaults open to the user, a campaign running now wins; then the one meant for fewer
-    // people: a default for one sender domain, group or department beats the default for everyone.
-    // A signature in a language (its language variant): the one in the person's own language wins;
-    // one in another language only when there is no other default for them.
-    var flag = kind === 'reply' ? 'defaultReply' : 'defaultNew', best = null, bestScore = -Infinity, lang = langOf(values);
+    var d = defaultsFor(config, values, from, kind, groups, now, list);
+    return d.length ? d[0].sig : null;
+  }
+  // The defaults (for new mail or replies) open to someone, the one that goes in first: a campaign
+  // running now wins; then the one meant for fewer people: a default for one sender domain, group or
+  // department beats the default for everyone. A signature in a language (its language variant): the
+  // one in the person's own language wins; one in another language only when there is no other
+  // default for them. Of equal ones, the first in the list. Each: { sig, score }.
+  function defaultsFor(config, values, from, kind, groups, now, list) {
+    list = list || available(config, values, from, groups, now);
+    var flag = kind === 'reply' ? 'defaultReply' : 'defaultNew', lang = langOf(values), out = [];
     for (var j = 0; j < list.length; j++) {
       if (!list[j][flag]) continue;
       var a = list[j].audience || {}, sl = langOf({ preferredLanguage: list[j].language });
       var score = (sl ? (sl === lang ? 16 : -100) : 0) +
         (isCampaign(list[j]) ? 8 : 0) + (lowerList(a.domains).length ? 4 : 0) + (lowerList(a.groups).length ? 2 : 0) + (lowerList(a.departments).length ? 1 : 0);
-      if (score > bestScore) { best = list[j]; bestScore = score; }
+      out.push({ sig: list[j], score: score, at: j });
     }
-    return best;
+    out.sort(function (x, y) { return y.score - x.score || x.at - y.at; });
+    return out.map(function (x) { return { sig: x.sig, score: x.score }; });
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1033,7 +1040,8 @@
     PHOTO_DEFAULT: PHOTO_DEFAULT,
     today: today,
     available: available,
-    pick: pick, 
+    pick: pick,
+    defaultsFor: defaultsFor,
     editableIn: editableIn,
     variantsAllowed: variantsAllowed,
     ownAllowed: ownAllowed,

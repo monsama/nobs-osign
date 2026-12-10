@@ -280,6 +280,16 @@ dialog:has(.dlg.wide) { width: min(820px, 94vw); }
 .users-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
 .users-bar #usersFilter { width: 260px; }
 .users-info { color: var(--muted); font-size: 12.5px; }
+.users-sum { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--panel); padding: 10px 14px; margin: 4px 0 12px; font-size: 12.5px; }
+.users-sum p { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.users-sum .sum-head { font-size: 13.5px; }
+.users-sum .sum-none { color: var(--muted); }
+.users-sum .sum-k { color: var(--muted); min-width: 80px; }
+.users-sum .sum-chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; background: var(--in); }
+.users-sum .sum-chip b { font-variant-numeric: tabular-nums; }
+.users-sum .sum-tie { color: var(--warn, #b45309); }
+table.users .also { margin-left: 6px; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 5px; cursor: help; }
+table.users .also.tie { color: var(--warn, #b45309); border-color: currentColor; }
 table.users { min-width: 0; }
 table.users td:last-child { width: auto; text-align: left; }
 table.users td:first-child, table.users th:first-child { width: 1%; }
@@ -779,7 +789,7 @@ button.danger-btn { background: #c62828; border-color: #c62828; color: #fff; }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
 .tokens { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: var(--h); padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--in); cursor: text; max-width: 760px; }
 .tokens:focus-within { outline: 2px solid var(--focus); outline-offset: -1px; }
-.tokens input#audInput { flex: 1; min-width: 220px; border: 0 !important; outline: none; background: transparent; height: 26px; padding: 0 4px; }
+.tokens input#audInput, .tokens input#amInput { flex: 1; min-width: 220px; border: 0 !important; outline: none; background: transparent; height: 26px; padding: 0 4px; }
 .tok { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 8px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); font-size: 12.5px; }
 .tok-i { font-size: 12px; opacity: .8; }
 .tok-x { height: 20px; width: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; }
@@ -1453,3 +1463,6 @@ dialog.maxed .all-list { grid-template-columns: repeat(auto-fill, minmax(340px, 
 /* A preview longer than its card: it fades out at the bottom (a click opens the signature). */
 .all-list .tpl-card { position: relative; }
 .all-list .tpl-card.clipped::after { content: ""; position: absolute; left: 0; right: 0; height: 48px; top: var(--clip-top, 0px); background: linear-gradient(rgba(255, 255, 255, 0), #fff); pointer-events: none; }
+/* The address for wrong details, under the switches of the add-in's behaviour. */
+.opt-mail { display: grid; gap: 4px; margin-top: 10px; font-weight: 600; font-size: 12.5px; }
+.opt-mail input { max-width: 360px; font-weight: 400; }

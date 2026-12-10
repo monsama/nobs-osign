@@ -127,7 +127,9 @@ limited to **AD groups** (nested groups count), departments or sender domains. F
 1. If the editor allows user choice and the user picked a signature (or *none*) in the pane, that
    one is used.
 2. Otherwise the default for that kind of message is used. When several defaults apply, the one for
-   fewer people wins: sender domain before group before department before everyone.
+   fewer people wins: sender domain before group before department before everyone. When two
+   are just as specific, the first in the list wins (right-click → *Move up* / *Move down*);
+   *Users* marks the people this concerns, and the publish check names the pairs.
 
 **Campaigns** are banners for some days (the holidays, a fair, a webinar), put into the signatures
 there are, so no signature is copied for them. Made under *Campaigns* without HTML (an image with a

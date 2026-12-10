@@ -117,6 +117,25 @@ test('pick: user choice, then the default, filtered by audience', () => {
   assert.equal(core.pick(cfg, me, 'a@monsama.ch', 'new', { new: 'it' }).id, 'std');
 });
 
+test('defaultsFor: every default open to someone, the one that goes in first; equal ones by their order', () => {
+  const cfg = core.defaultConfig();
+  cfg.signatures = [
+    Object.assign(sigAll('std', 'Standard'), { defaultNew: true }),
+    Object.assign(sigAll('a', 'Pilot A'), { defaultNew: true, audience: { groups: ['Pilot'], departments: [], domains: [] } }),
+    Object.assign(sigAll('b', 'Pilot B'), { defaultNew: true, audience: { groups: ['Sales'], departments: [], domains: [] } }),
+    Object.assign(sigAll('dom', 'Other firm'), { defaultNew: true, audience: { groups: [], departments: [], domains: ['other.ch'] } })
+  ];
+  const d = core.defaultsFor(cfg, {}, 'a@monsama.ch', 'new', ['Pilot', 'Sales']);
+  assert.deepEqual(d.map((x) => x.sig.id), ['a', 'b', 'std']);
+  assert.equal(d[0].score, d[1].score, 'as specific as each other: the order decides');
+  assert.equal(core.pick(cfg, {}, 'a@monsama.ch', 'new', null, ['Pilot', 'Sales']).id, 'a');
+  cfg.signatures = [cfg.signatures[0], cfg.signatures[2], cfg.signatures[1], cfg.signatures[3]];
+  assert.equal(core.pick(cfg, {}, 'a@monsama.ch', 'new', null, ['Pilot', 'Sales']).id, 'b');
+  // A domain beats a group, whatever the order.
+  assert.deepEqual(core.defaultsFor(cfg, {}, 'x@other.ch', 'new', ['Pilot']).map((x) => x.sig.id), ['dom', 'a', 'std']);
+  assert.deepEqual(core.defaultsFor(cfg, {}, 'x@monsama.ch', 'reply', ['Pilot']), []);
+});
+
 test('values from Graph, with paths', () => {
   const fields = [
     { key: 'title', graph: 'jobTitle' },
