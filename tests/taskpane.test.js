@@ -44,6 +44,7 @@ window.Office = {
       saveAsync: (cb) => cb && cb({ status: window.__refuse && window.__refuse(window.__roaming) ? 'failed' : 'succeeded' }) },
     mailbox: {
       userProfile: { displayName: 'Anna Muster', emailAddress: 'anna@example.com' },
+      displayNewMessageForm: (o) => { window.__calls.push(['newMessage', o]); },
       item: {
         itemType: 'message',
         getComposeTypeAsync: (cb) => ok({ composeType: 'newMail', coercionType: 'html' })(cb),
@@ -141,6 +142,47 @@ test('the pane lists what is open to the user, with images, inserts, and saves t
     await page.waitForFunction(() => /Saved/.test(document.querySelector('#msg').textContent));
     assert.deepEqual(JSON.parse(await page.evaluate(() => window.__roaming['osign.prefs'])), { new: '', reply: 'short' });
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('the pane says which signature goes where, which fields are empty, and opens a mail to IT about wrong details', { skip }, async () => {
+  const c = JSON.parse(JSON.stringify(cfg));
+  c.options.supportMail = 'servicedesk@example.com';
+  const dir = await buildTestAddin();
+  const graph = fakeGraph({ files: { 'signatures.json': JSON.stringify(c), 'assets/logo.png': PNG }, me: { givenName: 'Anna', surname: 'Muster', mobilePhone: '', department: 'Sales', mail: 'anna@example.com' } });
+  const browser = await chromium.launch(process.env.OSIGN_TEST_CHROMIUM ? { executablePath: process.env.OSIGN_TEST_CHROMIUM } : {});
+  try {
+    const page = await openPane(browser, dir, graph, 'en-US');
+    const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+    // The company's default goes in both: said on its card.
+    assert.equal(await page.textContent('.card:nth-child(1) .in-use'), 'In your new mail and replies');
+    assert.equal(await page.$$eval('.card:nth-child(2) .in-use', (x) => x.length), 0);
+    // Her mobile is empty: said, with why the line is missing, and where to report it.
+    assert.match(await page.textContent('.card:nth-child(1) small.empty'), /Empty for you, so not in the signature: Handy\./);
+    assert.equal(await page.$$eval('.card:nth-child(2) small.empty', (x) => x.length), 0);
+    // Picked for replies: the card says so at once.
+    await page.selectOption('#prefReply', 'short');
+    await page.waitForFunction(() => /In your replies/.test((document.querySelector('.card:nth-child(2) .in-use') || {}).textContent || ''));
+    assert.equal(await page.textContent('.card:nth-child(1) .in-use'), 'In your new mail');
+    // Wrong details: a new message to IT, her details in it.
+    await page.click('.card:nth-child(1) a.report');
+    const m = (await page.evaluate(() => window.__calls)).find((x) => x[0] === 'newMessage')[1];
+    assert.deepEqual(m.toRecipients, ['servicedesk@example.com']);
+    assert.match(m.htmlBody, /Vorname: Anna<br>Nachname: Muster<br>Handy: \(empty\)<br><br>/);
+    assert.match(await page.textContent('#report'), /Details wrong\?/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+test('without an address for IT, no link to report wrong details', { skip }, async () => {
+  const dir = await buildTestAddin();
+  const graph = fakeGraph({ files: { 'signatures.json': JSON.stringify(cfg), 'assets/logo.png': PNG }, me: { givenName: 'Anna', surname: 'Muster', mobilePhone: '', department: 'Sales', mail: 'anna@example.com' } });
+  const browser = await chromium.launch(process.env.OSIGN_TEST_CHROMIUM ? { executablePath: process.env.OSIGN_TEST_CHROMIUM } : {});
+  try {
+    const page = await openPane(browser, dir, graph, 'en-US');
+    assert.match(await page.textContent('.card:nth-child(1) small.empty'), /Empty for you, so not in the signature: Handy/);
+    assert.equal(await page.$$eval('a.report', (x) => x.length), 0);
+    assert.equal(await page.isVisible('#report'), false);
   } finally { await browser.close(); }
 });
 

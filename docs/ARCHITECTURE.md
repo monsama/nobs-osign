@@ -41,7 +41,8 @@ will get.
 {
   "schemaVersion": 1,
   "updated": "2026-10-12T09:00:00.000Z",
-  "options": { "disableOutlookSignature": true, "allowUserChoice": true, "meetings": false, "insertWithoutProfile": false },
+  "options": { "disableOutlookSignature": true, "allowUserChoice": true, "meetings": false, "insertWithoutProfile": false,
+               "supportMail": "servicedesk@example.com" },   // optional: the pane's "Details wrong?" link
   "fields": [ { "key": "givenName", "label": "Vorname", "ad": "givenName", "graph": "givenName", "sample": "Anna" } ],
   "signatures": [ {
     "id": "standard", "name": "Standard",

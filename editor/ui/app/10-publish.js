@@ -99,6 +99,14 @@
     else if (none) out.push(['warn', t('{0} of the {1} users read from AD get no signature for new mail (Users → Only without a signature).', none, snapUsers.length) + (!plain.some((s) => s.defaultNew) ? ' ' + t('The default for new mail is limited to some (Who gets it).') : ''), null, t('{0} users without a signature', none)]);
     else if (!snapUsers && !plain.some((s) => s.defaultNew)) out.push(['warn', t('The default for new mail is limited to some users: everyone else gets none.'), null, t('The default for new mail is for some only')]);
     if (!c.signatures.some((s) => s.defaultReply)) out.push(['warn', t('No signature is the default for replies.')]);
+    // Several defaults just as specific for someone (read from AD): the first in the list goes in.
+    // Said with the pairs, so the order is chosen, not by chance.
+    if (snapUsers) {
+      const pairs = new Map();
+      snapUsers.forEach((u) => ['new', 'reply'].forEach((k) => { const x = g.get(u); if (x.tie[k]) { const p = '«' + x.all[k][0].sig.name + '» ' + t('before') + ' «' + x.all[k][1].sig.name + '»'; pairs.set(p, (pairs.get(p) || 0) + 1); } }));
+      const n = snapUsers.filter((u) => g.get(u).tie.new || g.get(u).tie.reply).length;
+      if (n) out.push(['warn', t('For {0} users, two defaults are just as specific: the first in the list goes in ({1}). Right-click → Move up / Move down changes it; Users shows who.', n, [...pairs.keys()].join(', ')), null, t('The order decides for {0} users', n)]);
+    }
     // Outlook cannot sign in at all: nothing published reaches anyone until that is fixed.
     if (S.info && S.info.features && S.info.features.addinAppMissing) out.push(['warn', t('The add-in\'s app registration is not in your organisation any more: Outlook cannot sign in, and no signature is put in. Restore it in Entra ID (App registrations → Deleted applications); Settings → Status says more.'), null, t('Outlook cannot sign in'), true]);
     // Images the active signatures show that are not in the draft: left out of every mail. One of

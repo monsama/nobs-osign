@@ -71,7 +71,20 @@ const DE = {
   'Insert puts a signature into the message open now, e.g. another one than usual.': 'Einfügen setzt eine Signatur in die gerade offene Mail, z. B. eine andere als sonst.',
   'Own variant: a copy of a company signature that is yours to change, all of it. It is kept in your mailbox, also on your other devices with Outlook.': 'Eigene Variante: eine Kopie einer Firmensignatur, die Sie ganz ändern können. Sie wird in Ihrem Postfach gespeichert, auch für Ihre anderen Geräte mit Outlook.',
   'Own variant: a copy of a company signature in which you change the marked fields (e.g. a greeting); the rest stays the company signature. It is kept in your mailbox.': 'Eigene Variante: eine Kopie einer Firmensignatur, in der Sie die markierten Felder ändern (z. B. einen Gruss); der Rest bleibt die Firmensignatur. Sie wird in Ihrem Postfach gespeichert.',
-  'After saving, choose your variant above for new mail or replies.': 'Nach dem Speichern wählen Sie Ihre Variante oben für neue Mails oder Antworten.'
+  'After saving, choose your variant above for new mail or replies.': 'Nach dem Speichern wählen Sie Ihre Variante oben für neue Mails oder Antworten.',
+  'In your new mail': 'In Ihren neuen Mails',
+  'In your replies': 'In Ihren Antworten',
+  'In your new mail and replies': 'In Ihren neuen Mails und Antworten',
+  'Empty for you, so not in the signature: {0}.': 'Bei Ihnen leer, darum nicht in der Signatur: {0}.',
+  'Empty for you: {0}.': 'Bei Ihnen leer: {0}.',
+  'Details wrong?': 'Angaben falsch?',
+  'Write to IT': 'IT schreiben',
+  'My details in the signature': 'Meine Angaben in der Signatur',
+  'Hello,': 'Hallo',
+  'My details in the e-mail signature need correcting:': 'Meine Angaben in der E-Mail-Signatur müssen korrigiert werden:',
+  'What is wrong, and how it should be:': 'Was falsch ist und wie es sein soll:',
+  '(empty)': '(leer)',
+  'Outlook could not open a new message: {0}': 'Outlook konnte keine neue Mail öffnen: {0}'
 };
 let lang = 'en';
 const dict = () => (lang === 'de' ? DE : LANG[lang] ? LANG[lang].ui : null);
@@ -119,6 +132,11 @@ function renderChoice(list) {
         return;
       }
       message(kind === 'new' ? t('Saved. It applies to the next new message.') : t('Saved. It applies to the next reply.'));
+      // The cards say again what goes where; the one chosen is brought into sight, with the
+      // person's own details in it.
+      renderList(lastList);
+      const card = document.querySelector('.card.used[data-use~="' + kind + '"]');
+      if (card) { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600); }
       // Classic Outlook's event handler goes by the copy in the mailbox: it follows the choice.
       if (isClassicOutlook()) keepClassic();
     };
@@ -164,9 +182,40 @@ function button(text, onclick, secondary) {
   return b;
 }
 
+// What goes in for this person now, for new mail and for replies (their choice, else the company's).
+let inUse = { new: null, reply: null }, lastList = [];
+// The labels of the fields a signature has that are empty for this person (their own values in a
+// variant count); the photo's name aside, which is no line of its own.
+function emptyFields(s) {
+  const labels = {}; (cfg.fields || []).forEach((f) => { labels[f.key] = f.label || f.key; });
+  const vals = core.valuesFor(s, user.values) || {};
+  const keys = core.placeholdersIn(String(s.compiled || s.html || '').replace(/<img\b[^>]*>/gi, ''));
+  return keys.filter((k, i) => keys.indexOf(k) === i && String(vals[k] == null ? '' : vals[k]).trim() === '').map((k) => labels[k] || k);
+}
+// Where wrong details are reported: the address the company gives (Add-in → Behaviour), if any.
+const supportMail = () => { const m = String((cfg.options || {}).supportMail || '').trim(); return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(m) ? m : ''; };
+// A new message to IT with this person's details as the signature has them, to say what is wrong.
+function reportDetails() {
+  // The fields in this person's signatures, as they read for them (others are none of their business here).
+  const used = new Set(); lastList.forEach((s) => core.placeholdersIn(String(s.compiled || s.html || '').replace(/<img\b[^>]*>/gi, '')).forEach((k) => used.add(k)));
+  const lines = (cfg.fields || []).filter((f) => f && f.key && used.has(f.key)).map((f) => (f.label || f.key) + ': ' + (String((user.values || {})[f.key] || '').trim() || t('(empty)')));
+  const body = [t('Hello,'), t('My details in the e-mail signature need correcting:'), lines.join('\n'), t('What is wrong, and how it should be:'), ''].join('\n\n');
+  const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  try {
+    Office.context.mailbox.displayNewMessageForm({ toRecipients: [supportMail()], subject: t('My details in the signature'), htmlBody: esc(body).replace(/\n/g, '<br>') });
+  } catch (e) { message(t('Outlook could not open a new message: {0}', e.message || e), true); }
+}
+function reportLink() {
+  const a = document.createElement('a'); a.href = '#'; a.className = 'report'; a.textContent = t('Details wrong?') + ' ' + t('Write to IT');
+  a.onclick = (e) => { e.preventDefault(); reportDetails(); };
+  return a;
+}
+
 // The signatures open to this user, each with its preview, Insert and, where allowed, an own variant.
 function renderList(list) {
   const box = $('list'); box.textContent = '';
+  const prefs = getPrefs();
+  inUse = { new: core.pick(full, user.values, from, 'new', prefs, user.groups), reply: core.pick(full, user.values, from, 'reply', prefs, user.groups) };
   if (!list.length) { box.textContent = t('No signature is set up for you.'); return; }
   const names = {}; (cfg.signatures || []).forEach((s) => { names[s.id] = s.name; });
   list.forEach((s) => {
@@ -174,12 +223,30 @@ function renderList(list) {
     const head = document.createElement('div'); head.className = 'card-head';
     const name = document.createElement('b'); name.textContent = s.name;
     const tags = document.createElement('small');
-    tags.textContent = s.own ? t('Your own signature, from {0}', names[s.variantOf] || '') : s.variantOf ? t('Your variant of {0}', names[s.variantOf] || '')
-      : [s.defaultNew ? t('new mail') : '', s.defaultReply ? t('replies') : ''].filter(Boolean).join(', ');
+    tags.textContent = s.own ? t('Your own signature, from {0}', names[s.variantOf] || '') : s.variantOf ? t('Your variant of {0}', names[s.variantOf] || '') : '';
+    // Where it goes for this person (their choice, else the company's): said, and the card marked.
+    const isNew = inUse.new && inUse.new.id === s.id, isReply = inUse.reply && inUse.reply.id === s.id;
+    let use = null;
+    if (isNew || isReply) {
+      use = document.createElement('span'); use.className = 'in-use';
+      use.textContent = isNew && isReply ? t('In your new mail and replies') : isNew ? t('In your new mail') : t('In your replies');
+      card.classList.add('used'); card.dataset.use = (isNew ? 'new ' : '') + (isReply ? 'reply' : '');
+    }
     // A campaign running today: its banner goes in with it, said so it is no surprise.
     const camp = withBanner(s), cn = camp && camp.campaign ? ((full || cfg).campaigns || []).find((c) => c.id === camp.campaign) : null;
     if (cn) tags.textContent += (tags.textContent ? ' · ' : '') + t('with the banner «{0}»', cn.name || '');
-    const left = document.createElement('div'); left.append(name, document.createElement('br'), tags);
+    const left = document.createElement('div');
+    if (use) left.append(use);
+    left.append(name);
+    if (tags.textContent) left.append(document.createElement('br'), tags);
+    // The fields it has that are empty for this person: why a line (Mobile, say) is not there.
+    const empty = emptyFields(s);
+    if (empty.length) {
+      const e = document.createElement('small'); e.className = 'empty';
+      e.textContent = s.removeEmptyLines !== false ? t('Empty for you, so not in the signature: {0}.', empty.join(', ')) : t('Empty for you: {0}.', empty.join(', '));
+      left.append(document.createElement('br'), e);
+      if (supportMail()) { left.append(' '); left.append(reportLink()); }
+    }
     const btn = button(t('Insert'), async () => {
       btn.disabled = true;
       try { await insertSignature(Office.context.mailbox.item, cfg, withBanner(s), user.values, info.html, { interactive: true }); message(t('Inserted: {0}', s.name)); }
@@ -385,8 +452,12 @@ function renderHelp() {
 // The whole pane again, after the details or the choices changed.
 function render() {
   renderHelp();
+  // Wrong details: a message to IT, where the company gives an address for it.
+  const rep = $('report');
+  if (rep) { rep.hidden = !supportMail(); rep.replaceChildren(...(supportMail() ? [document.createTextNode(' · '), reportLink()] : [])); }
   full = core.withVariants(cfg, getVariants());
   const list = core.available(full, user.values, from, user.groups);
+  lastList = list;
   renderChoice(list);
   renderList(list);
   if (isClassicOutlook()) keepClassic();

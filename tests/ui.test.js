@@ -299,6 +299,8 @@ test('users from AD: read, look, and publish exactly that', { skip }, async () =
   // Who gets what: the signature for new mail and for replies, per person.
   assert.match(await page.textContent('#usersHead'), /New mail.*Replies/);
   assert.match(await page.textContent('#usersInfo'), /get no signature for new mail|Everyone gets a signature/);
+  // The overview above the table: how many get one by OSign, which, by group.
+  assert.match(await page.textContent('#usersSum'), /of 2 get a signature by OSign/);
   await page.check('#usersNone'); await page.uncheck('#usersNone'); await page.check('#usersChanges');
   const rows = await page.$$eval('#usersRows tr', (trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent)));
   // The last column: groups (an earlier test made a signature for groups).
@@ -1088,6 +1090,28 @@ test('several signatures: picked with Ctrl / Shift + click, deleted together (as
   assert.equal(await page.isVisible('#sigPicked'), false);
   await page.click('#toast button');
   await namesAre(before);
+  // Who gets them, for two at once: added to each (new ones are for nobody), then all of them.
+  const nobody = () => page.$$eval('#sigList li.nobody a, #sigList li a', (as) => as.filter((a) => /^Multi /.test(a.firstChild.textContent) && a.closest('li').classList.contains('nobody')).map((a) => a.firstChild.textContent));
+  assert.deepEqual(await nobody(), ['Multi 0', 'Multi 1', 'Multi 2']);
+  await page.click('#sigList li a:has-text("Multi 0")');
+  await page.click('#sigList li a:has-text("Multi 1")', { modifiers: ['Control'] });
+  await page.click('#sigPickedAud');
+  await page.waitForSelector('#dlgAudMany[open]');
+  assert.match(await page.textContent('#amList'), /Multi 0 - not assigned.*Multi 1 - not assigned/s);
+  assert.equal(await page.isDisabled('#amGo'), true);
+  await page.fill('#amInput', 'Pilot');
+  await page.keyboard.press('Enter');
+  await page.fill('#amInput', '@example.ch');
+  await page.keyboard.press('Enter');
+  assert.match(await page.textContent('#amTokens'), /Pilot.*@example\.ch/s);
+  await page.click('#amGo');
+  await page.waitForFunction(() => !document.querySelector('#dlgAudMany[open]'));
+  assert.deepEqual(await nobody(), ['Multi 2']);
+  assert.match(await page.textContent('#toast'), /Who gets it changed for 2 signatures/);
+  await page.click('#toast button');
+  await page.waitForFunction(() => document.querySelectorAll('#sigList li.nobody').length >= 3);
+  assert.deepEqual(await nobody(), ['Multi 0', 'Multi 1', 'Multi 2']);
+  await page.click('#sigList li a:has-text("Multi 0")');
   // All three away again.
   await page.click('#sigList li a:has-text("Multi 0")');
   await page.click('#sigList li a:has-text("Multi 2")', { modifiers: ['Shift'] });
