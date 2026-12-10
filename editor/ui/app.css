@@ -339,7 +339,8 @@ button.copy { padding: 1px 8px; font-size: 12px; }
 .wiz-opt { display: flex; gap: 10px; align-items: flex-start; font-weight: normal; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 8px; cursor: pointer; }
 .wiz-opt:hover { border-color: var(--muted); }
 .wiz-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.wiz-opt input { margin-top: 3px; flex: none; }
+/* On the title's line (more specific than the reset of every box further down). */
+.wiz-opt > input[type=radio] { margin-top: 2px; flex: none; }
 .wiz-opt em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 6px; margin-left: 6px; }
 .wiz-opt .sub { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; line-height: 1.5; }
 .wiz-note { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 12px 0 0; padding-left: 10px; border-left: 3px solid var(--line); max-width: 760px; }
@@ -480,6 +481,8 @@ dialog.settings.maxed { height: 100vh; }
 dialog.settings > .dlg { display: flex; flex-direction: column; }
 #dlgSettings .dpane { min-height: 0; padding-bottom: 4px; flex: 1 0 auto; }
 #dlgSettings .dpane > label { display: block; margin: 12px 0; }
+/* A checkbox there: the box beside its text, centred on it (not above it as a block). */
+#dlgSettings .dpane > label.check { display: flex; margin: 12px 0; }
 .setcard { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--panel); margin: 0 0 14px; overflow: hidden; }
 .setcard-head { padding: 8px 14px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; background: var(--panel-2); border-bottom: 1px solid var(--line); }
 .setrow { display: flex; align-items: center; gap: 16px; }
@@ -1413,7 +1416,9 @@ body.role-campaigns .side-sect { border-top: 0 !important; margin-top: 0 !import
 
 /* Cards of settings in a view (Add-in): one card a topic, each choice a row of its own. */
 .sect-cards { display: flex; flex-direction: column; gap: 12px; max-width: 1100px; }
-.sect-card > h3 { display: flex; align-items: center; gap: 6px; }
+/* The ? after the last word, also when the title wraps (a flex row put it apart, at the right). */
+.sect-card > h3 { display: block; }
+.sect-card > h3 button.help { margin-left: 4px; vertical-align: 0; }
 .sect-card .check.block { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 0; border-top: 1px solid var(--line); line-height: 1.45; }
 .sect-card > h3 + .check.block, .sect-card fieldset .check.block:first-child { border-top: 0; padding-top: 0; }
 .sect-card .check.block input { margin-top: 3px; flex: 0 0 auto; }
