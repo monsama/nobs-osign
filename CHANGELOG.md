@@ -5,6 +5,13 @@ What changed, in plain words, for whoever runs NOBS OSign. Update with
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
 
+## 0.9.117
+- **Fixed alignment** (all views and windows checked): in *Settings*, the check box «Also in
+  Outlook for iOS and Android» sat above the middle of its line; in the setup assistant, the round
+  buttons sat a little above their titles; on a phone, the «?» of *Where the users' values come
+  from* stood apart at the right of the wrapped title. Now each is on its line.
+- The add-in's files stay as they were.
+
 ## 0.9.116 (add-in changed)
 - **Add-in, for the user:** each card says where it goes («In your new mail», «In your replies»),
   and a new choice shows on its card at once. A signature that leaves out a line because a field is
