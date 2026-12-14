@@ -5,6 +5,14 @@ What changed, in plain words, for whoever runs NOBS OSign. Update with
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
 
+## 0.9.118 (add-in changed, new manifest.xml when the phone option is on)
+- **Outlook for iOS and Android:** the manifest's phone part is now exactly as in Microsoft's
+  example (the launch event alone). If you use the phone option: make the add-in files again,
+  upload the new `manifest.xml` (*Integrated apps* → OSign → *Update add-in*) and accept the
+  update. The help (?) beside the option and the setup guide now say Microsoft's two conditions:
+  only in Microsoft's Outlook app, and only when the add-in is deployed by an admin.
+- Without the phone option nothing changes for Outlook.
+
 ## 0.9.117
 - **Fixed alignment** (all views and windows checked): in *Settings*, the check box «Also in
   Outlook for iOS and Android» sat above the middle of its line; in the setup assistant, the round

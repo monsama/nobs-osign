@@ -31,9 +31,11 @@ export const HOSTS = ['cloudflare', 'azure', 'iis', 'apache', 'other'];
 
 // Outlook on iOS and Android (4.2352 and later), when asked for (setup.mobile): the signature in
 // new messages, replies and forwards. There is no pane there, and no change of the From address.
+// As Microsoft's example has it (learn.microsoft.com, "event-based activation in Outlook mobile
+// add-ins"): the launch event alone, its page named by the Runtime above. It runs only when the
+// add-in is deployed by an admin (Integrated apps), not when a user adds it.
 const MOBILE = `
           <MobileFormFactor>
-            <FunctionFile resid="Runtime.Url"/>
             <ExtensionPoint xsi:type="LaunchEvent">
               <LaunchEvents>
                 <LaunchEvent Type="OnNewMessageCompose" FunctionName="onNewMessageComposeHandler"/>

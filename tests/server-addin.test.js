@@ -107,6 +107,10 @@ test('build: the same files addin/fill.mjs makes, for the saved settings', async
   xml = fs.readFileSync(path.join(made, 'manifest.xml'), 'utf8');
   assert.match(xml, /DefaultMinVersion="1\.5"/);
   assert.match(xml, /<MobileFormFactor>[\s\S]*<LaunchEvent Type="OnNewMessageCompose" FunctionName="onNewMessageComposeHandler"\/>[\s\S]*<\/MobileFormFactor>/);
+  // As Microsoft's example: the launch event alone, on the page the Runtime names.
+  const mob = /<MobileFormFactor>([\s\S]*?)<\/MobileFormFactor>/.exec(xml)[1];
+  assert.doesNotMatch(mob, /FunctionFile/);
+  assert.match(mob, /<SourceLocation resid="Runtime.Url"\/>/);
   assert.equal((await api('settings/save', { settings: { addinMobile: '' } })).ok, true);
   assert.equal((await api('addin/build')).ok, true);
   assert.ok(list(made).includes('_headers'));

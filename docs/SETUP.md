@@ -311,9 +311,14 @@ greyed out, your account may not add custom add-ins (Exchange: the role *My Cust
 assignment policy): use the admin center, assigned to *Just me*.
 
 **Outlook for iOS and Android** (preview): tick *Also in Outlook for iOS and Android* in the
-settings, make the add-in's files again and upload the new `manifest.xml`. Phones then put the
-signature in new messages, replies and forwards too (Outlook 4.2352 and later); there is no pane
-there, and no change with the From address. Try it on one phone first.
+settings, make the add-in's files again and upload the new `manifest.xml` (*Integrated apps* →
+OSign → *Update add-in*), then accept the update there: until it is accepted, users keep the old
+one. Phones then put the signature in new messages, replies and forwards too (Outlook 4.2352 and
+later); there is no pane there, and no change with the From address. Two conditions from Microsoft:
+it runs only in **Microsoft's Outlook app** (not Apple Mail; with a Microsoft 365 account), and
+only when the add-in is **deployed by an admin** in the admin center: added by a user in Outlook
+("My add-ins"), it does not start by itself. Phones get it within a day; then close and reopen the
+Outlook app, and OSign is listed under its settings → *Add-ins*.
 
 ## 8. What users see
 
