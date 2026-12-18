@@ -182,11 +182,45 @@ function Assert-AD {
     if (-not $script:AdCred) { throw 'Bitte zuerst im Register "Anmeldung" am Active Directory anmelden.' }
 }
 function Assert-Exchange {
-    if (-not $script:ExConnected) { throw 'Bitte zuerst im Register "Anmeldung" an Exchange anmelden.' }
+    # Nicht verbunden? Dann automatisch verbinden (Standard: Exchange Online, interaktive Anmeldung).
+    if ($script:ExConnected) { return }
+    $type = 'Exchange Online'; $server = ''
+    if (Get-Variable -Name cbExType -Scope Script -ErrorAction SilentlyContinue) {
+        $type = [string]$script:cbExType.SelectedItem; $server = $script:tbExServer.Text.Trim()
+    } else {
+        $c = Get-Config; if ($c.ExchangeType) { $type = $c.ExchangeType }; $server = $c.ExchangeServer
+    }
+    if (-not (Connect-ExchangeInteractive $type $server)) { throw 'Keine Verbindung zu Exchange (Anmeldung abgebrochen).' }
+    if (Get-Command Update-Status -ErrorAction SilentlyContinue) { Update-Status }
+}
+
+function Import-RequiredModule([string]$Name, [switch]$Install) {
+    # Lädt ein Modul; mit -Install wird es bei Bedarf aus der PowerShell Gallery installiert (nur für den eigenen Benutzer).
+    if (Get-Module -Name $Name) { return }
+    if (-not (Get-Module -ListAvailable -Name $Name)) {
+        if ($Name -eq 'ActiveDirectory') {
+            throw ("Das Modul 'ActiveDirectory' (RSAT) fehlt. Installation als Administrator:`n" +
+                   "  Windows 10/11:  Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0`n" +
+                   "  Windows Server: Install-WindowsFeature RSAT-AD-PowerShell")
+        }
+        if (-not $Install) { throw "Das Modul '$Name' fehlt." }
+        Write-Log "Installiere Modul $Name"
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $nuget = Get-PackageProvider -ListAvailable -Name NuGet -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Version -ge [version]'2.8.5.201' }
+        if (-not $nuget) { Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force | Out-Null }
+        Install-Module -Name $Name -Scope CurrentUser -Repository PSGallery -Force -AllowClobber
+    }
+    Import-Module -Name $Name -Global -DisableNameChecking -ErrorAction Stop
+}
+
+function Test-ExoConnected {
+    if (-not (Get-Command Get-ConnectionInformation -ErrorAction SilentlyContinue)) { return $false }
+    [bool](Get-ConnectionInformation -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Connected' })
 }
 
 function Connect-ADInteractive([string]$Server, [string]$UserName) {
-    Import-Module ActiveDirectory -ErrorAction Stop
+    Import-RequiredModule ActiveDirectory
     $cred = Read-Credential 'Anmeldung am Active Directory (DOMÄNE\Benutzer)' $UserName
     if (-not $cred) { return $false }
     $p = @{ Credential = $cred }
@@ -211,20 +245,23 @@ function Disconnect-ExchangeSafe {
 }
 
 function Connect-ExchangeInteractive([string]$Type, [string]$Server) {
-    Disconnect-ExchangeSafe
+    if ($Type -ne 'Exchange On-Premises') { $Type = 'Exchange Online' }
     if ($Type -eq 'Exchange Online') {
-        if (-not (Get-Module -ListAvailable -Name ExchangeOnlineManagement)) {
-            throw "Das Modul 'ExchangeOnlineManagement' fehlt.`nInstallation: Install-Module ExchangeOnlineManagement -Scope CurrentUser"
+        if ($script:ExSession) { Disconnect-ExchangeSafe }
+        Import-RequiredModule ExchangeOnlineManagement -Install
+        # schon verbunden (z. B. in derselben PowerShell)? Dann nicht erneut anmelden.
+        if (-not (Test-ExoConnected)) {
+            Connect-ExchangeOnline -ShowBanner:$false -ErrorAction Stop     # Microsoft-Anmeldefenster (MFA möglich)
         }
-        Import-Module ExchangeOnlineManagement -Global -ErrorAction Stop
-        Connect-ExchangeOnline -ShowBanner:$false -ErrorAction Stop     # Microsoft-Anmeldefenster
     } else {
+        Disconnect-ExchangeSafe
         if ([string]::IsNullOrWhiteSpace($Server)) { throw 'Bitte den Exchange-Server (FQDN) angeben.' }
         $cred = Read-Credential "Anmeldung an Exchange $Server (DOMÄNE\Benutzer)" ''
         if (-not $cred) { return $false }
         $session = New-PSSession -ConfigurationName Microsoft.Exchange -ConnectionUri "http://$Server/PowerShell/" `
                                  -Authentication Kerberos -Credential $cred -ErrorAction Stop
-        $module = Import-PSSession $session -DisableNameChecking -AllowClobber -CommandName Get-Mailbox, Set-Mailbox
+        $module = Import-PSSession $session -DisableNameChecking -AllowClobber `
+                      -CommandName Get-Mailbox, Set-Mailbox, Get-Recipient, Get-InboxRule, Get-MailboxAutoReplyConfiguration
         Import-Module $module -Global -DisableNameChecking | Out-Null
         $script:ExSession = $session
     }
@@ -395,6 +432,10 @@ function Update-Status {
     $ad = if ($script:AdCred) { "AD: $($script:AdCred.UserName) @ $($script:AdServer)" } else { 'AD: nicht angemeldet' }
     $ex = if ($script:ExConnected) { "Exchange: verbunden ($($script:ExType))" } else { 'Exchange: nicht angemeldet' }
     $status.Text = "$ad     |     $ex"
+    if ($script:ExConnected -and $lblExState) {
+        $lblExState.Text = "verbunden ($($script:ExType))"
+        $lblExState.ForeColor = [System.Drawing.Color]::DarkGreen
+    }
 }
 
 function New-Tab([string]$Title) {
@@ -533,6 +574,39 @@ foreach ($col in @(@('Postfach', 220), @('Weiterleiten an', 220), @('Kopie', 60)
 $grpFwList.Controls.Add($lvFw)
 $btnFwRemove  = Add-Button $grpFwList 'Ausgewählte Weiterleitung entfernen' 10 302 260
 $btnFwRefresh = Add-Button $grpFwList 'Aktualisieren' 280 302 130
+
+# ============================== Register: Prüfen ============================================
+$tabCheck = New-Tab 'Prüfen'
+
+$grpChkOne = Add-Group $tabCheck 'Postfach prüfen: Weiterleitung, Regeln, automatische Antwort' 10 6 880 262
+[void](Add-Label $grpChkOne 'Postfach (E-Mail/UPN):' 15 24 150)
+$tbChkMailbox = Add-TextBox $grpChkOne 170 24 300
+$btnChkTakeUser = Add-Button $grpChkOne 'Ausgewählten Benutzer übernehmen' 480 23 240
+$btnChkOne = Add-Button $grpChkOne 'Prüfen' 730 23 135
+$tbChkResult = New-Object System.Windows.Forms.TextBox
+$tbChkResult.Location = New-Pt 15 56; $tbChkResult.Size = New-Sz 850 196
+$tbChkResult.Multiline = $true; $tbChkResult.ReadOnly = $true; $tbChkResult.ScrollBars = 'Vertical'
+$tbChkResult.BackColor = [System.Drawing.Color]::White
+$tbChkResult.Font = New-Object System.Drawing.Font('Consolas', 9)
+$grpChkOne.Controls.Add($tbChkResult)
+
+$grpChkAll = Add-Group $tabCheck 'Alle Postfächer prüfen (zeigt nur Treffer)' 10 274 880 268
+$cbChkRules = Add-CheckBox $grpChkAll 'Posteingangsregeln mitprüfen (langsam)' 15 22 270 $false
+$btnChkAll    = Add-Button $grpChkAll 'Alle prüfen' 290 20 120
+$btnChkCancel = Add-Button $grpChkAll 'Abbrechen' 415 20 100
+$btnChkCancel.Enabled = $false
+$btnChkCsv    = Add-Button $grpChkAll 'Als CSV speichern …' 520 20 150
+$lblChkState  = Add-Label $grpChkAll '' 680 20 190
+$pbChk = New-Object System.Windows.Forms.ProgressBar
+$pbChk.Location = New-Pt 15 52; $pbChk.Size = New-Sz 850 10
+$grpChkAll.Controls.Add($pbChk)
+$lvChk = New-Object System.Windows.Forms.ListView
+$lvChk.Location = New-Pt 15 68; $lvChk.Size = New-Sz 850 190
+$lvChk.View = 'Details'; $lvChk.FullRowSelect = $true; $lvChk.GridLines = $true; $lvChk.MultiSelect = $false
+foreach ($col in @(@('Postfach', 200), @('Weiterleitung an', 190), @('Kopie', 50), @('Regeln mit Weiterleitung', 160), @('Auto-Antwort', 110), @('Bis', 120))) {
+    [void]$lvChk.Columns.Add($col[0], $col[1])
+}
+$grpChkAll.Controls.Add($lvChk)
 
 # --------------------------------------------------------------------------------------------
 # Logik: Anmeldung
@@ -872,11 +946,205 @@ $btnFwRemove.Add_Click({ Invoke-Safe {
 $btnFwRefresh.Add_Click({ Invoke-Safe { Update-ForwardingList } })
 
 # --------------------------------------------------------------------------------------------
+# Logik: Prüfen (Weiterleitung, Posteingangsregeln, automatische Antwort)
+# --------------------------------------------------------------------------------------------
+function Remove-Html([string]$Html) {
+    if (-not $Html) { return '' }
+    $t = $Html -replace '(?i)<br\s*/?>|</p>|</div>', "`n" -replace '<[^>]+>', '' -replace '&nbsp;', ' ' -replace '&amp;', '&' -replace '&lt;', '<' -replace '&gt;', '>'
+    (($t -split "\r?\n" | ForEach-Object { $_.TrimEnd() } | Where-Object { $_ }) -join "`r`n").Trim()
+}
+
+function Format-RuleTargets($Rule) {
+    (@($Rule.ForwardTo) + @($Rule.ForwardAsAttachmentTo) + @($Rule.RedirectTo) | Where-Object { $_ }) -join ', '
+}
+
+function Get-MailboxCheck($Mailbox, [bool]$IncludeRules) {
+    # $Mailbox = Objekt aus Get-Mailbox
+    $id = [string]$Mailbox.PrimarySmtpAddress
+    $fwdObj = ''
+    if ($Mailbox.ForwardingAddress) {
+        try   { $fwdObj = [string](Get-Recipient -Identity ([string]$Mailbox.ForwardingAddress)).PrimarySmtpAddress }
+        catch { $fwdObj = [string]$Mailbox.ForwardingAddress }
+    }
+    $ar = Get-MailboxAutoReplyConfiguration -Identity $id
+    $state = [string]$ar.AutoReplyState
+    $now = Get-Date
+    $active = $state -eq 'Enabled' -or ($state -eq 'Scheduled' -and $now -ge $ar.StartTime -and $now -le $ar.EndTime)
+    $rules = @()
+    if ($IncludeRules) {
+        try {
+            $rules = @(Get-InboxRule -Mailbox $id -ErrorAction Stop |
+                       Where-Object { $_.ForwardTo -or $_.ForwardAsAttachmentTo -or $_.RedirectTo })
+        } catch { }
+    }
+    [pscustomobject]@{
+        Name                  = [string]$Mailbox.DisplayName
+        Postfach              = $id
+        WeiterleitungSMTP     = ([string]$Mailbox.ForwardingSmtpAddress) -replace '^smtp:', ''
+        WeiterleitungObjekt   = $fwdObj
+        KopieBehalten         = [bool]$Mailbox.DeliverToMailboxAndForward
+        Regeln                = $rules
+        RegelnText            = ($rules | ForEach-Object { "$($_.Name)$(if (-not $_.Enabled) { ' (aus)' }): $(Format-RuleTargets $_)" }) -join ' | '
+        AutoAntwortStatus     = $state
+        AutoAntwortJetztAktiv = $active
+        AutoAntwortVon        = if ($state -eq 'Scheduled') { $ar.StartTime } else { $null }
+        AutoAntwortBis        = if ($state -eq 'Scheduled') { $ar.EndTime } else { $null }
+        AutoReply             = $ar
+    }
+}
+
+function Test-CheckHit($R) {
+    $R.WeiterleitungSMTP -or $R.WeiterleitungObjekt -or $R.AutoAntwortStatus -ne 'Disabled' -or $R.Regeln.Count
+}
+
+function Get-AutoReplyLabel($R) {
+    switch ($R.AutoAntwortStatus) {
+        'Disabled'  { 'aus' }
+        'Enabled'   { 'EIN' }
+        'Scheduled' { if ($R.AutoAntwortJetztAktiv) { 'geplant (aktiv)' } else { 'geplant' } }
+        default     { $R.AutoAntwortStatus }
+    }
+}
+
+function Format-MailboxCheck($R) {
+    $L = New-Object System.Collections.Generic.List[string]
+    $L.Add("Postfach: $($R.Name) <$($R.Postfach)>")
+    $L.Add('')
+    $L.Add('POSTFACH-WEITERLEITUNG')
+    if ($R.WeiterleitungSMTP -or $R.WeiterleitungObjekt) {
+        if ($R.WeiterleitungSMTP)   { $L.Add("  an (SMTP):   $($R.WeiterleitungSMTP)") }
+        if ($R.WeiterleitungObjekt) { $L.Add("  an (Objekt): $($R.WeiterleitungObjekt)") }
+        $L.Add("  Kopie im Postfach behalten: $(if ($R.KopieBehalten) { 'ja' } else { 'nein' })")
+        $noted = @(Get-Forwardings | Where-Object { $_.Mailbox -eq $R.Postfach })
+        if ($noted.Count) { $L.Add("  Im Tool vermerkt, gültig bis $(Format-Date $noted[0].ExpiresOn)") }
+    } else { $L.Add('  keine') }
+    $L.Add('')
+    $L.Add('POSTEINGANGSREGELN MIT WEITERLEITUNG / UMLEITUNG')
+    if ($R.Regeln.Count) {
+        foreach ($rule in $R.Regeln) { $L.Add("  [$(if ($rule.Enabled) { 'ein' } else { 'aus' })] $($rule.Name): $(Format-RuleTargets $rule)") }
+    } else { $L.Add('  keine') }
+    $L.Add('')
+    $L.Add('AUTOMATISCHE ANTWORT')
+    switch ($R.AutoAntwortStatus) {
+        'Disabled'  { $L.Add('  aus') }
+        'Enabled'   { $L.Add('  EIN (unbefristet)') }
+        'Scheduled' { $L.Add("  GEPLANT: $(([datetime]$R.AutoAntwortVon).ToString('dd.MM.yyyy HH:mm')) bis $(([datetime]$R.AutoAntwortBis).ToString('dd.MM.yyyy HH:mm'))   (jetzt aktiv: $(if ($R.AutoAntwortJetztAktiv) { 'ja' } else { 'nein' }))") }
+    }
+    if ($R.AutoAntwortStatus -ne 'Disabled') {
+        $L.Add("  Extern senden an: $($R.AutoReply.ExternalAudience)")
+        $L.Add('')
+        $L.Add('  --- Interne Nachricht ---')
+        $L.Add((Remove-Html $R.AutoReply.InternalMessage))
+        $L.Add('')
+        $L.Add('  --- Externe Nachricht ---')
+        $L.Add((Remove-Html $R.AutoReply.ExternalMessage))
+    }
+    $L -join "`r`n"
+}
+
+$doCheckOne = { Invoke-Safe {
+    $mbx = $tbChkMailbox.Text.Trim()
+    if (-not $mbx) { throw 'Bitte ein Postfach angeben.' }
+    Assert-Exchange
+    $tbChkResult.Text = 'Prüfe …'
+    $tbChkResult.Refresh()
+    $m = Get-Mailbox -Identity $mbx -ErrorAction Stop
+    $tbChkResult.Text = Format-MailboxCheck (Get-MailboxCheck $m $true)
+} }
+$btnChkOne.Add_Click($doCheckOne)
+$tbChkMailbox.Add_KeyDown({ if ($_.KeyCode -eq 'Enter') { $_.SuppressKeyPress = $true; & $doCheckOne } })
+
+$btnChkTakeUser.Add_Click({ Invoke-Safe {
+    Assert-User
+    $tbChkMailbox.Text = if ($script:CurrentUser.mail) { [string]$script:CurrentUser.mail } else { [string]$script:CurrentUser.UserPrincipalName }
+} })
+
+$lvChk.Add_DoubleClick({
+    if ($lvChk.SelectedItems.Count) { $tbChkMailbox.Text = $lvChk.SelectedItems[0].Text; & $doCheckOne }
+})
+
+$script:CheckResults = @()
+$script:CancelCheck = $false
+$btnChkCancel.Add_Click({ $script:CancelCheck = $true })
+
+$btnChkAll.Add_Click({ Invoke-Safe {
+    Assert-Exchange
+    $script:CancelCheck = $false
+    $btnChkAll.Enabled = $false; $btnChkCsv.Enabled = $false; $btnChkCancel.Enabled = $true
+    try {
+        $lvChk.Items.Clear()
+        $script:CheckResults = @()
+        $lblChkState.Text = 'Lade Postfächer …'
+        [System.Windows.Forms.Application]::DoEvents()
+        $all = @(Get-Mailbox -ResultSize Unlimited -RecipientTypeDetails UserMailbox, SharedMailbox)
+        $pbChk.Maximum = [Math]::Max(1, $all.Count); $pbChk.Value = 0
+        $errors = 0
+        foreach ($m in $all) {
+            if ($script:CancelCheck) { break }
+            try {
+                $r = Get-MailboxCheck $m $cbChkRules.Checked
+                if (Test-CheckHit $r) {
+                    $script:CheckResults += $r
+                    $fw = @($r.WeiterleitungSMTP, $r.WeiterleitungObjekt | Where-Object { $_ }) -join ', '
+                    $item = New-Object System.Windows.Forms.ListViewItem($r.Postfach)
+                    [void]$item.SubItems.Add($fw)
+                    [void]$item.SubItems.Add($(if ($fw) { if ($r.KopieBehalten) { 'ja' } else { 'nein' } } else { '' }))
+                    [void]$item.SubItems.Add($r.RegelnText)
+                    [void]$item.SubItems.Add((Get-AutoReplyLabel $r))
+                    [void]$item.SubItems.Add($(if ($r.AutoAntwortBis) { ([datetime]$r.AutoAntwortBis).ToString('dd.MM.yyyy HH:mm') } else { '' }))
+                    if ($fw -or $r.Regeln.Count) { $item.ForeColor = [System.Drawing.Color]::Firebrick }
+                    [void]$lvChk.Items.Add($item)
+                }
+            } catch { $errors++; Write-Log "Prüfen fehlgeschlagen für $($m.PrimarySmtpAddress): $($_.Exception.Message)" }
+            $pbChk.Value = [Math]::Min($pbChk.Maximum, $pbChk.Value + 1)
+            $lblChkState.Text = "$($pbChk.Value) / $($all.Count) geprüft, $($script:CheckResults.Count) Treffer"
+            [System.Windows.Forms.Application]::DoEvents()
+        }
+        if ($script:CancelCheck) { $lblChkState.Text += ' (abgebrochen)' }
+        if ($errors) { Show-Info "$errors Postfächer konnten nicht geprüft werden (Details im Protokoll)." }
+        Write-Log "Alle Postfächer geprüft: $($pbChk.Value) von $($all.Count), $($script:CheckResults.Count) Treffer"
+    } finally {
+        $btnChkAll.Enabled = $true; $btnChkCsv.Enabled = $true; $btnChkCancel.Enabled = $false
+    }
+} })
+
+$btnChkCsv.Add_Click({ Invoke-Safe {
+    if (-not $script:CheckResults.Count) { throw 'Keine Ergebnisse. Bitte zuerst "Alle prüfen".' }
+    $dlg = New-Object System.Windows.Forms.SaveFileDialog
+    $dlg.Filter = 'CSV (Semikolon getrennt)|*.csv'
+    $dlg.FileName = "Weiterleitungen_$(Get-Date -Format yyyyMMdd_HHmm).csv"
+    $dlg.InitialDirectory = [Environment]::GetFolderPath('Desktop')
+    if ($dlg.ShowDialog() -ne 'OK') { return }
+    $script:CheckResults |
+        Select-Object Name, Postfach, WeiterleitungSMTP, WeiterleitungObjekt, KopieBehalten,
+                      @{ n = 'RegelnMitWeiterleitung'; e = { $_.RegelnText } },
+                      AutoAntwortStatus, AutoAntwortJetztAktiv, AutoAntwortVon, AutoAntwortBis |
+        Export-Csv -Path $dlg.FileName -NoTypeInformation -Encoding UTF8 -Delimiter ';'
+    Show-Info "Gespeichert: $($dlg.FileName)"
+} })
+
+# --------------------------------------------------------------------------------------------
 # Start / Ende
 # --------------------------------------------------------------------------------------------
 $form.Add_Shown({
     Update-Status
     Update-ForwardingList
+    $form.Refresh()
+
+    # Module laden
+    try { Import-RequiredModule ActiveDirectory }
+    catch { Show-Msg "$($_.Exception.Message)`n`nOhne dieses Modul funktionieren nur die Register ""Weiterleitung"" und ""Prüfen""." 'Modul fehlt' 'OK' 'Warning' | Out-Null }
+
+    # Exchange Online automatisch verbinden (bei On-Premises über den Knopf im Register "Anmeldung")
+    if ([string]$cbExType.SelectedItem -eq 'Exchange Online') {
+        Invoke-Safe {
+            $status.Text = 'Lade Modul ExchangeOnlineManagement und verbinde mit Exchange Online …'
+            $form.Refresh()
+            if (Connect-ExchangeInteractive 'Exchange Online' '') { Update-Status }
+        }
+        Update-Status
+    }
+
     $expired = Get-ExpiredForwardings
     if ($expired.Count) {
         Show-Msg ("Folgende Mail-Weiterleitungen sind abgelaufen:`n`n$(Format-ExpiredText $expired)`n`n" +
