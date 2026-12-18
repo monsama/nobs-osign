@@ -10,8 +10,6 @@ Kleine PowerShell-GUI (WinForms) für den Alltag im Active Directory / Exchange:
 - **Prüfen**: hat ein Postfach eine Weiterleitung, eine Posteingangsregel mit Weiterleitung/Umleitung
   oder eine automatische Antwort? Einzeln oder für alle Postfächer, mit CSV-Export.
 
-Dazu zwei eigenständige Scripts ohne GUI: `Check-Weiterleitung.ps1` und `Report-Weiterleitungen.ps1` (siehe unten).
-
 ## Module und Anmeldung
 
 Beim Start lädt das Tool die Module selbst:
@@ -64,30 +62,7 @@ Hinweis Exchange Online: Externe Weiterleitungen werden von der Standard-Richtli
 
 Alle Änderungen landen in `%APPDATA%\ADUserTool\aktionen.log`.
 
-## Eigenständige Prüf-Scripts
-
-Beide laden ExchangeOnlineManagement (installieren es bei Bedarf) und verbinden sich selbst mit Exchange Online,
-falls noch keine Verbindung besteht. Die Verbindung bleibt in der PowerShell-Sitzung offen, weitere Aufrufe fragen nicht erneut.
-
-Ein Postfach prüfen (Weiterleitung, Posteingangsregeln, automatische Antwort):
-
-```powershell
-.\Check-Weiterleitung.ps1 -Identity max.muster@firma.ch
-```
-
-Alle Postfächer prüfen, Treffer als CSV (Semikolon, für Excel) auf den Desktop:
-
-```powershell
-.\Report-Weiterleitungen.ps1
-```
-
-Mit Posteingangsregeln (langsamer) und eigenem Speicherort:
-
-```powershell
-.\Report-Weiterleitungen.ps1 -IncludeInboxRules -CsvPath C:\temp\weiterleitungen.csv
-```
-
-Mit `-AdminUpn admin@firma.ch` wird das Admin-Konto im Anmeldefenster vorgeschlagen.
+## Prüfen: was nicht erfasst wird
 
 Nicht erfasst werden Weiterleitungen über Nachrichtenflussregeln (Transportregeln) des Admins:
 
