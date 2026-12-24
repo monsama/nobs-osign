@@ -1,36 +1,43 @@
-:root { --accent: #2f6fde; --line: #e1e4ea; --muted: #616b7a; --bg: #fff; --text: #1d2330; --card: #fafbfc; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root { --line: #353b47; --muted: #9aa3b2; --bg: #1f2228; --text: #e6e8ec; --card: #262a31; color-scheme: dark; } }
+:root {
+  /* The editor's tokens (NOBS family): the same blue, greys and corners, so the pane looks like the editor. */
+  --accent: #1565c0; --accent-btn: #1565c0; --line: #d6d9de; --muted: #5c5c5c; --bg: #ffffff; --text: #1b1d21; --card: #fafafa;
+  --btn: #fafafa; --danger: #b42318; --warn: #b45309; --r-s: 4px; --r-m: 7px; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root { --accent: #5b9bf8; --accent-btn: #1d4ed8; --line: #34383e; --muted: #b4b4b4; --bg: #1d2024; --text: #e4e6ea; --card: #24272c; --btn: #24272c; --danger: #ff9b93; --warn: #e0a35a; color-scheme: dark; } }
 * { box-sizing: border-box; }
-body { margin: 0; padding: 12px; font: 13px/1.45 "Segoe UI", system-ui, Arial, sans-serif; background: var(--bg); color: var(--text); }
+body { margin: 0; padding: 12px; font: 13px/1.45 system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); }
 header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 h1 { font-size: 16px; margin: 0; }
-.msg { padding: 8px 10px; border-radius: 6px; background: #fff4e5; color: #8a4b00; margin: 8px 0; }
-.msg.error { background: #fdecea; color: #a1261b; }
+/* As the editor's notes: a tint of the colour and a bar on the left. */
+.msg { padding: 8px 10px; border-radius: var(--r-m); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-left: 4px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--bg)); color: var(--text); margin: 8px 0; }
+.msg.error { border-color: color-mix(in srgb, var(--danger) 45%, transparent); border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--bg)); }
 .who { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
-.choice { display: grid; gap: 8px; margin-bottom: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.choice { display: grid; gap: 8px; margin-bottom: 12px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-m); }
 .choice label { display: grid; gap: 3px; font-weight: 600; font-size: 12px; }
-select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); }
+select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--bg); color: var(--text); }
 .list { display: grid; gap: 10px; }
-.card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+.card { border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: var(--card); }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 10px; gap: 8px; }
 .card-head b { font-size: 13px; }
 .card-head small { color: var(--muted); }
 .card iframe { display: block; width: 100%; height: 150px; border: 0; border-top: 1px solid var(--line); background: #fff; }
-button { font: inherit; cursor: pointer; border-radius: 5px; padding: 4px 12px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
-button.secondary { background: transparent; color: var(--accent); font-weight: 500; }
-button.secondary.danger { color: #c0392b; }
+button { font: inherit; cursor: pointer; border-radius: var(--r-s); padding: 4px 12px; border: 1px solid var(--accent-btn); background: var(--accent-btn); color: #fff; font-weight: 600; }
+button.secondary { background: var(--btn); border-color: var(--line); color: var(--text); font-weight: 400; }
+button.secondary.danger { color: var(--danger); }
+button:hover:not(:disabled) { filter: brightness(1.06); }
+button:focus-visible, select:focus-visible, .variant input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .variant { display: grid; gap: 8px; padding: 10px; }
 .variant small { color: var(--muted); }
 .variant label { display: grid; gap: 3px; font-weight: 600; font-size: 12px; }
-.variant input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); }
-button:disabled { opacity: .5; cursor: default; }
+.variant input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--bg); color: var(--text); }
+button:disabled { opacity: .45; cursor: not-allowed; }
 .foot { margin-top: 14px; font-size: 12px; }
 /* Which add-in this is, and which signatures: for whoever helps when something looks old. */
 .ver { margin-top: 18px; font-size: 11px; color: var(--muted); }
 a { color: var(--accent); }
 /* How it works: short, and only what this setup allows. */
-.help { margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+.help { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--r-m); padding: 8px 10px; font-size: 12px; }
 .help summary { cursor: pointer; font-weight: 600; }
 .help ul { margin: 8px 0 2px; padding-left: 18px; display: grid; gap: 6px; color: var(--muted); }
 h1 .sub { font-weight: 400; color: var(--muted); margin-left: 4px; }
@@ -42,13 +49,9 @@ button { display: inline-flex; align-items: center; justify-content: center; gap
 select, .variant input { padding: 0 8px; line-height: normal; }
 select { appearance: none; -webkit-appearance: none; padding-right: 28px; cursor: pointer; max-width: 100%;
   background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23808080' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center / 12px 12px; }
-@media (prefers-color-scheme: dark) {
-  .msg { background: #3a2e17; color: #f3c27a; }
-  .msg.error { background: #3b1f1c; color: #f2a59c; }
-}
 
 /* A signature of one's own: edited right there, as it will look. */
-.own-edit { background: #fff; color: #222; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-height: 120px; max-height: 360px; overflow: auto; font-family: Aptos, Calibri, Arial, sans-serif; font-size: 11pt; zoom: .85; outline: none; }
+.own-edit { background: #fff; color: #222; border: 1px solid var(--line); border-radius: var(--r-s); padding: 8px 10px; min-height: 120px; max-height: 360px; overflow: auto; font-family: Aptos, Calibri, Arial, sans-serif; font-size: 11pt; zoom: .85; outline: none; }
 .own-edit:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
 .own-edit p { margin: 0; }
 .own-edit img { max-width: 100%; }
@@ -63,7 +66,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 28px; cursor
 .own-edit .fld:empty::before { content: attr(data-ph); color: #8a6d00; font-style: italic; }
 
 /* What goes where for this person: said on the card, which is marked; the one just chosen flashes. */
-.card-head .in-use { display: inline-block; margin-bottom: 3px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.card-head .in-use { display: inline-block; margin-bottom: 3px; padding: 0 6px; border-radius: var(--r-s); font-size: 11px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .card.used { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .card.flash { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); transition: box-shadow .3s; }
 /* The fields empty for this person, and where to report wrong ones. */
