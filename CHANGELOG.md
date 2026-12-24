@@ -5,6 +5,15 @@ What changed, in plain words, for whoever runs NOBS OSign. Update with
 again afterwards (status bar or Settings → Outlook add-in); a new `manifest.xml` is only needed
 when it says so. The release notes on GitHub say the same for each version.
 
+## 0.9.119 (add-in changed)
+- **One look throughout:** the Outlook pane now uses the editor's blue, greys and corners (it had
+  its own lighter blue and rounder corners); its second buttons are plain like the editor's, and
+  its notes have the same tinted look with a bar on the left. No new `manifest.xml` is needed.
+- **Editor:** one size scale for text (11, 12, 13, 14, 16, 20 px instead of 15 sizes with half pixels),
+  one style for every field label (in the Backup and Replace windows, on Campaigns, Photos, the
+  Add-in page and the sign-in), the wizard's section headings as those on the cards, and all
+  corners on the three standard radii. The red "delete" button now follows dark mode.
+
 ## 0.9.118 (add-in changed, new manifest.xml when the phone option is on)
 - **Outlook for iOS and Android:** the manifest's phone part is now exactly as in Microsoft's
   example (the launch event alone). If you use the phone option: make the add-in files again,
